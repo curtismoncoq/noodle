@@ -66,3 +66,14 @@ def test_save_falls_back_to_separate_subset_files_when_merge_fails(
         len(f.getBestCmap()) for f in subsets
     )
     assert _cmap_union(*saved) == _cmap_union(*subsets)
+
+
+def test_variable_subsets_are_saved_separately_and_stay_variable(fixture_site, tmp_path):
+    with scan(f"{fixture_site}/variable-subsets.html") as catalog:
+        [entry] = catalog.entries
+        assert len(entry.subsets) == 2
+        with pytest.warns(MsyfWarning):
+            paths = save(catalog, selection=[entry.id], edits={}, format="desktop", dest=tmp_path)
+
+    assert len(paths) == 2
+    assert all("fvar" in TTFont(p) for p in paths)
