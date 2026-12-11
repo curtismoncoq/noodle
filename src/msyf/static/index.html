@@ -36,6 +36,10 @@
   .derived { color: #666; font-size: 12px; margin-top: 4px; }
   .fields select { font: inherit; padding: 3px 6px; justify-self: start; }
   .pane { margin-top: 4px; }
+  .chooser { display: flex; align-items: center; gap: 12px; }
+  .style-slider { flex: 1; max-width: 240px; }
+  .show-more > summary { cursor: pointer; font-weight: 600; color: #333; }
+  .show-more > :not(summary) { margin-left: 12px; }
   details { margin-top: 8px; font-size: 13px; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
   .actions { display: flex; align-items: center; gap: 12px; }
@@ -198,7 +202,19 @@ function familyCard(fonts) {
   const chooserLabel = document.createElement("label");
   chooserLabel.textContent = "Showing";
   chooserLabel.htmlFor = chooser.id = `f-${Math.random().toString(36).slice(2)}`;
-  familyGrid.append(chooserLabel, chooser);
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.className = "style-slider";
+  slider.min = 0;
+  slider.max = fonts.length - 1;
+  slider.step = 1;
+  slider.value = 0;
+  slider.setAttribute("aria-label", "Style");
+  slider.hidden = fonts.length === 1;
+  const chooserRow = document.createElement("div");
+  chooserRow.className = "chooser";
+  chooserRow.append(chooser, slider);
+  familyGrid.append(chooserLabel, chooserRow);
 
   // Per style: a pane with its own sample, style name, derived names and glyphs.
   const panes = fonts.map((font) => {
@@ -225,7 +241,9 @@ function familyCard(fonts) {
     advanced.append(summary, overrideGrid);
     pane.append(meta, sample);
     if (font.axes.length) pane.append(axisSliders(font.axes, sample));
-    pane.append(styleGrid, derived, advanced, glyphTable(font));
+    pane.append(styleGrid, derived);
+    const extra = document.createElement("div");  // lives under "Show more"
+    extra.append(advanced, glyphTable(font));
     const option = document.createElement("option");
     chooser.append(option);
 
@@ -256,13 +274,16 @@ function familyCard(fonts) {
       for (const [key] of NAME_OVERRIDES) if (overrides[key].value) out[key] = overrides[key].value;
       return out;
     };
-    return { font, pane, own };
+    return { font, pane, extra, own };
   });
   const showTitle = () => { title.textContent = fam.family.value || family0; };
   fam.family.addEventListener("input", showTitle);
   showTitle();
-  const show = () => panes.forEach((p, i) => { p.pane.hidden = i !== chooser.selectedIndex; });
-  chooser.addEventListener("change", show);
+  const show = () => panes.forEach((p, i) => {
+    p.pane.hidden = p.extra.hidden = i !== chooser.selectedIndex;
+  });
+  chooser.addEventListener("change", () => { slider.value = chooser.selectedIndex; show(); });
+  slider.addEventListener("input", () => { chooser.selectedIndex = Number(slider.value); show(); });
   show();
   if (fonts.length === 1) chooser.disabled = true;
 
@@ -308,7 +329,12 @@ function familyCard(fonts) {
     };
   }
 
-  el.append(head, familyGrid, ...panes.map((p) => p.pane), more);
+  const showMore = document.createElement("details");
+  showMore.className = "show-more";
+  const showMoreSummary = document.createElement("summary");
+  showMoreSummary.textContent = "Show more";
+  showMore.append(showMoreSummary, ...panes.map((p) => p.extra), more);
+  el.append(head, familyGrid, ...panes.map((p) => p.pane), showMore);
   return el;
 }
 
