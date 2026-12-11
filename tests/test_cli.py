@@ -82,3 +82,22 @@ def test_no_arguments_without_a_terminal_is_a_usage_error(monkeypatch, scanned):
 def test_url_argument_gets_https_added(scanned):
     assert cli.main(["example.com"]) == 0
     assert scanned == [("https://example.com", False)]
+
+
+class _Tty:
+    def isatty(self):
+        return True
+
+
+def test_colour_only_on_a_terminal_without_no_color(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    assert cli._paint("hi", cli.GREEN, stream=_Tty()) == "\x1b[32mhi\x1b[0m"
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert cli._paint("hi", cli.GREEN, stream=_Tty()) == "hi"
+
+
+def test_piped_output_has_no_escape_codes(monkeypatch, scanned, capsys):
+    _answers(monkeypatch, "example.com", "", "")
+    cli.main([])
+    assert "\x1b[" not in capsys.readouterr().out
