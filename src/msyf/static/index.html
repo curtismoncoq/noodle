@@ -406,6 +406,31 @@
   .foot-bottom .mark { height: 28px; width: auto; }
 
   /* Guide and FAQ: Google's FAQ layout (big headings, sticky contents list on the right). */
+  /* Debug page: one row per font, grouped by family. */
+  .debug-bar { display: flex; align-items: center; gap: 16px; }
+  .debug-bar .pill-input { flex: 0 1 320px; }
+  .debug-count { flex: 1; color: var(--muted); }
+  .debug-intro { max-width: 760px; margin: -48px 0 40px; color: var(--muted); }
+  .debug-cols, .debug-row { display: grid; grid-template-columns: 40px 180px 220px 180px 110px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .debug-cols { padding: 0 16px 8px; font-size: 12px; line-height: 16px; color: var(--dim); }
+  .debug-family { margin-bottom: 32px; }
+  .debug-head { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .debug-head a, .debug-head > span:first-of-type { font-size: 22px; line-height: 28px; }
+  .debug-head a:hover { color: var(--accent); }
+  .debug-head > span:last-child { color: var(--dim); font-size: 14px; }
+  .debug-row { padding: 12px 16px; border-bottom: 1px solid var(--line); transition: background .15s; }
+  .debug-row:hover { background: var(--hover); }
+  .debug-family input[type=checkbox] { width: 18px; height: 18px; margin: 0 0 0 3px; }
+  .debug-sample { font-size: 28px; line-height: 36px; white-space: nowrap; overflow: hidden; }
+  .debug-input { min-width: 0; height: 40px; padding: 0 12px; background: none; border: 1px solid var(--line); border-radius: 8px; outline: none; }
+  .debug-input:focus { border-color: var(--accent); }
+  .debug-os2 { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; }
+  .debug-flag { padding: 0 8px; border-radius: 8px; background: var(--surface-2); font-size: 12px; line-height: 20px; color: var(--muted); }
+  .debug-flag.warn { background: var(--tonal); color: var(--on-tonal); }
+  .evidence { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 13px; line-height: 20px; }
+  .evidence dt { color: var(--dim); }
+  .evidence dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .evidence code, .debug-row.error > code { font-size: 12px; margin-right: 8px; overflow-wrap: anywhere; }
   .doc-title { font-size: 57px; line-height: 64px; font-weight: 400; margin: 8px 0 80px; }
   .doc { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 32px; align-items: start; }
   .doc section { scroll-margin-top: 112px; padding-bottom: 80px; margin-bottom: 80px; border-bottom: 1px solid var(--line); }
@@ -454,6 +479,7 @@
   @media (max-width: 900px) {
     .doc { grid-template-columns: 1fr; } .toc { display: none; } .hero-banner .art { display: none; }
     .playground, .glyphs-grid, .sizes, .sel { grid-template-columns: 1fr; }
+    .debug-cols { display: none; } .debug-row { grid-template-columns: 40px 1fr 1fr; } .debug-sample, .evidence { grid-column: 2 / -1; }
     .foot-main { flex-direction: column; } .foot-about { flex: none; } .foot-nav { grid-template-columns: 1fr; }
     .hero { font-size: 56px; } .title-input { font-size: 40px; } .sel h1 { font-size: 40px; }
     :root { --pad: 24px; }
@@ -468,6 +494,7 @@
   <a href="#selection" id="rail-bag"><span class="pill"><span class="icon">shopping_bag</span></span>Selection</a>
   <a href="#guide" id="rail-guide"><span class="pill"><span class="icon">menu_book</span></span>Guide</a>
   <a href="#faq" id="rail-faq"><span class="pill"><span class="icon">help</span></span>FAQ</a>
+  <a href="#debug" id="rail-debug"><span class="pill"><span class="icon">bug_report</span></span>Debug</a>
   <button class="icon-btn theme" id="theme"></button>
 </nav>
 <div class="app">
@@ -603,32 +630,63 @@ function buildFamilies(fonts) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(font);
   }
-  families = [...groups.values()].map((list) => {
-    const fonts = [...list].sort((a, b) =>
-      (a.weight ?? 400) - (b.weight ?? 400) || Number(a.italic) - Number(b.italic));
-    const first = fonts[0];
-    const shared = {};
-    for (const [key] of [...META_FIELDS, ...LICENSE_FIELDS]) shared[key] = first.metadata[key] ?? "";
-    const regular = fonts.findIndex((f) => (f.weight ?? 400) === 400 && !f.italic);
-    const fsTypes = fonts.map((f) => f.metadata.fs_type);
-    return {
-      fonts,
-      family0: familyOf(first) || first.id,
-      family: familyOf(first) || first.id,
-      inBag: false,
-      selected: Math.max(regular, 0),
-      shared, sharedInitial: { ...shared },
-      installable: fsTypes.every((t) => t === 0),
-      installableLocked: fsTypes.every((t) => t == null || t === 0),
-      axisValues: Object.fromEntries(fonts.flatMap((f) => f.axes).map((a) => [a.tag, a.default])),
-      openBlocks: null,        // Unicode blocks open on the Glyphs tab; null until first shown
-      glyph: null,
-      styles: Object.fromEntries(fonts.map((f) => [f.id, {
-        style0: styleOf(f), style: styleOf(f),
-        overrides: Object.fromEntries(NAME_OVERRIDES.map(([k]) => [k, ""])),
-      }])),
-    };
-  });
+  families = [...groups.values()].map((list) => makeFamily(list));
+}
+
+// A family model over `list`. `styles` carries style-name edits from an earlier model
+// when fonts move between families (see moveFonts).
+function makeFamily(list, styles = {}) {
+  const fonts = [...list].sort((a, b) =>
+    (a.weight ?? 400) - (b.weight ?? 400) || Number(a.italic) - Number(b.italic));
+  const first = fonts[0];
+  const shared = {};
+  for (const [key] of [...META_FIELDS, ...LICENSE_FIELDS]) shared[key] = first.metadata[key] ?? "";
+  const regular = fonts.findIndex((f) => (f.weight ?? 400) === 400 && !f.italic);
+  const fsTypes = fonts.map((f) => f.metadata.fs_type);
+  return {
+    fonts,
+    family0: familyOf(first) || first.id,
+    family: familyOf(first) || first.id,
+    inBag: false,
+    selected: Math.max(regular, 0),
+    shared, sharedInitial: { ...shared },
+    installable: fsTypes.every((t) => t === 0),
+    installableLocked: fsTypes.every((t) => t == null || t === 0),
+    axisValues: Object.fromEntries(fonts.flatMap((f) => f.axes).map((a) => [a.tag, a.default])),
+    openBlocks: null,        // Unicode blocks open on the Glyphs tab; null until first shown
+    glyph: null,
+    styles: Object.fromEntries(fonts.map((f) => [f.id, styles[f.id] ?? {
+      style0: styleOf(f), style: styleOf(f),
+      overrides: Object.fromEntries(NAME_OVERRIDES.map(([k]) => [k, ""])),
+    }])),
+  };
+}
+
+// Move `fonts` into the family named `name` (an existing one, or a new one). Families
+// left empty disappear; the others are rebuilt, keeping their name, bag and metadata edits.
+function moveFonts(fonts, name) {
+  name = name.trim();
+  if (!name || !fonts.length) return;
+  const ids = new Set(fonts.map((f) => f.id));
+  const styles = Object.assign({}, ...families.map((f) => f.styles));
+  const keep = (old, fam) => Object.assign(fam, {
+    family0: old.family0, family: old.family, inBag: old.inBag, shared: old.shared, sharedInitial: old.sharedInitial });
+  const target = families.find((f) => nameOf(f) === name);
+  const firstHome = families.find((f) => f.fonts.some((x) => ids.has(x.id)));
+  const out = [];
+  for (const fam of families) {
+    if (fam === target) {
+      out.push(keep(fam, makeFamily([...fam.fonts.filter((f) => !ids.has(f.id)), ...fonts], styles)));
+      continue;
+    }
+    if (!target && fam === firstHome) {
+      out.push(Object.assign(makeFamily(fonts, styles), { family0: name, family: name }));
+    }
+    const rest = fam.fonts.filter((f) => !ids.has(f.id));
+    if (rest.length === fam.fonts.length) out.push(fam);
+    else if (rest.length) out.push(keep(fam, makeFamily(rest, styles)));
+  }
+  families = out;
 }
 
 function derive(family, style) {
@@ -648,7 +706,7 @@ function previewNames(fam, font) {
   const derived = derive(family, style);
   // Saving re-derives names only after a Family/Style edit; until then the
   // font keeps its own records, so preview those.
-  const renamed = family !== fam.family0 || style !== s.style0;
+  const renamed = family !== (familyOf(font) || font.id) || style !== s.style0;
   const d = renamed ? derived : Object.fromEntries(
     Object.entries(derived).map(([k, v]) => [k, font.names[k] || v]));
   return { ...d, full: s.overrides.full || d.full, postscript: s.overrides.postscript || d.postscript };
@@ -657,7 +715,7 @@ function previewNames(fam, font) {
 function editsFor(fam, font) {
   const s = fam.styles[font.id];
   const out = {};
-  if (fam.family && fam.family !== fam.family0) out.family = fam.family;
+  if (nameOf(fam) !== (familyOf(font) || font.id)) out.family = nameOf(fam);
   if (s.style && s.style !== s.style0) out.style = s.style;
   for (const [key, value] of Object.entries(s.overrides)) if (value) out[key] = value;
   // Shared fields apply to every style, but only when changed, so differing values survive.
@@ -1637,7 +1695,9 @@ const FAQ = [
       as tiny files holding the letters of the preview you're looking at. Moving a slider on the site doesn't change that: the full
       font is never sent.</p>`],
     ["names", "Why do some fonts have odd names?", `<p>Web fonts are often served with their names stripped or replaced. msyf falls
-      back to the name in the site's <code>@font-face</code> rule and the file name. Rename the family and its styles before saving.</p>`],
+      back to the name in the site's <code>@font-face</code> rule and the font's URL, and groups styles that agree. If it still
+      gets a family wrong, open <a href="#debug">Debug</a> in the sidebar: it shows what each font was named from, and lets you group
+      fonts into one family and fix their style names.</p>`],
     ["unreadable", "Why is a font listed as unreadable?", `<p>Its file couldn't be parsed: it may be damaged, encrypted or in an
       unusual format. You can still add it with <b>+</b>; it's saved as the original file, untouched.</p>`],
     ["glyphs", "Why are some characters missing from the Glyphs tab?", `<p>Sites often serve a subset that only contains the characters
@@ -1691,6 +1751,111 @@ function renderFaq() {
   syncToc();
 }
 
+// ---------- debug ----------
+// Every captured font with the evidence it was named from (its own names, its
+// @font-face rule, its URL). Select fonts to group them into one family, or edit a
+// font's family and style in place; the rest of the app and the save follow.
+const debugSel = new Set();  // ids of the fonts ticked on the Debug page
+
+// The part of a URL that names the font: its last path segment that isn't a format word.
+function urlTail(url) {
+  if (url.startsWith("data:")) return "data: URL";
+  const parts = new URL(url).pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const named = [...parts].reverse().find((p) => !/^(woff2?|ttf|otf|eot|svg|font|fonts?)$/i.test(p)) ?? parts.at(-1) ?? url;
+  return named === parts.at(-1) ? named : `${named}/${parts.at(-1)}`;
+}
+
+function renderDebug() {
+  const count = h("span", { className: "debug-count" });
+  const name = h("input", { className: "pill-input", placeholder: "Family name", "aria-label": "Family to group into", list: "debug-families" });
+  const group = h("button", { className: "btn primary", onclick: () => {
+    const fonts = families.flatMap((f) => f.fonts).filter((f) => debugSel.has(f.id));
+    moveFonts(fonts, name.value);
+    debugSel.clear();
+    renderDebug();
+  } }, icon("category"), "Group");
+  const clear = h("button", { className: "btn text", onclick: () => { debugSel.clear(); renderDebug(); } }, "Clear");
+  const drawBar = () => {
+    count.textContent = debugSel.size ? `${debugSel.size} selected` : "Select fonts to group them";
+    group.disabled = !debugSel.size || !name.value.trim();
+    clear.hidden = !debugSel.size;
+  };
+  name.addEventListener("input", drawBar);
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !group.disabled) group.click(); });
+  $("subbar").replaceChildren(h("div", { className: "debug-bar" }, count, name, group, clear,
+    h("datalist", { id: "debug-families" }, families.map((f) => h("option", { value: nameOf(f) })))));
+
+  const evidence = (font) => {
+    const own = font.own_names;
+    const face = font.face;
+    return h("dl", { className: "evidence" },
+      h("dt", {}, "Own names"), h("dd", {}, own
+        ? [own.family, own.style, own.postscript].map((v) => h("code", { textContent: JSON.stringify(v ?? "") }))
+        : "used as they are"),
+      h("dt", {}, "@font-face"), h("dd", {}, face
+        ? [h("code", { textContent: JSON.stringify(face.family) }), ` weight ${face.weight}, ${face.style}`]
+        : "none (loaded by script)"),
+      h("dt", {}, "File"), h("dd", { title: font.source_urls.join("\n") }, h("code", { textContent: urlTail(font.source_urls[0]) }),
+        font.source_urls.length > 1 ? ` +${font.source_urls.length - 1} more` : ""));
+  };
+
+  const rows = families.map((fam) => {
+    const tick = (font) => h("input", { type: "checkbox", checked: debugSel.has(font.id), "aria-label": `Select ${styleLabel(fam, font)}`,
+      onchange: (e) => { e.target.checked ? debugSel.add(font.id) : debugSel.delete(font.id); drawHead(); drawBar(); } });
+    const all = h("input", { type: "checkbox", "aria-label": `Select every style of ${nameOf(fam)}`,
+      onchange: (e) => {
+        fam.fonts.forEach((f) => (e.target.checked ? debugSel.add(f.id) : debugSel.delete(f.id)));
+        boxes.forEach((b) => { b.checked = e.target.checked; });
+        drawBar();
+      } });
+    const drawHead = () => {
+      const n = fam.fonts.filter((f) => debugSel.has(f.id)).length;
+      all.checked = n === fam.fonts.length;
+      all.indeterminate = n > 0 && n < fam.fonts.length;
+    };
+    const boxes = [];
+    const fontRows = fam.fonts.map((font) => {
+      const s = fam.styles[font.id];
+      const box = tick(font);
+      boxes.push(box);
+      const look = { font: fam.fonts.indexOf(font), coords: Object.fromEntries(font.axes.map((a) => [a.tag, a.default])) };
+      return h("div", { className: "debug-row" + (font.names_deduced ? " deduced" : "") },
+        box,
+        h("div", { className: "debug-sample", style: lookCss(fam, look), textContent: font.icon ? "" : "Aa Gg 012" }),
+        h("input", { className: "debug-input", value: nameOf(fam), "aria-label": "Family", list: "debug-families",
+          onchange: (e) => { if (e.target.value.trim() && e.target.value.trim() !== nameOf(fam)) { moveFonts([font], e.target.value); renderDebug(); } } }),
+        h("input", { className: "debug-input", value: s.style || s.style0, placeholder: s.style0, "aria-label": "Style",
+          oninput: (e) => { s.style = e.target.value; } }),
+        h("div", { className: "debug-os2" }, `${font.weight ?? "?"}${font.italic ? " italic" : ""}`,
+          font.axes.length ? h("span", { className: "debug-flag" }, font.axes.map((a) => a.tag).join(" ")) : null,
+          font.names_deduced ? h("span", { className: "debug-flag warn", title: "The font's own names were unusable; these were read from the site" }, "deduced") : null),
+        evidence(font));
+    });
+    drawHead();
+    return h("section", { className: "debug-family" },
+      h("div", { className: "debug-head" }, all,
+        h("a", { href: `#family/${families.indexOf(fam)}`, textContent: nameOf(fam) }),
+        h("span", { textContent: `${fam.fonts.length} style${fam.fonts.length === 1 ? "" : "s"}` })),
+      fontRows);
+  });
+
+  const unreadable = errors.length ? h("section", { className: "debug-family" },
+    h("div", { className: "debug-head" }, h("span", {}, "Unreadable"), h("span", { textContent: `${errors.length}` })),
+    errors.map((font) => h("div", { className: "debug-row error" },
+      h("span"), h("code", { textContent: font.error }), h("span"), h("span"), h("span"),
+      h("dl", { className: "evidence" }, h("dt", {}, "File"), h("dd", { title: font.source_urls[0] }, h("code", { textContent: urlTail(font.source_urls[0]) })))))) : null;
+
+  $("main").replaceChildren(
+    h("h1", { className: "doc-title debug-title", textContent: "Debug" }),
+    h("p", { className: "debug-intro" }, `${families.reduce((n, f) => n + f.fonts.length, 0)} fonts in ${families.length} families. `,
+      "Each row shows what msyf read from the font, its ", h("code", {}, "@font-face"), " rule and its URL. ",
+      "Tick fonts and name a family to group them, or edit a family or style in place. Changes apply everywhere, including what you save."),
+    h("div", { className: "debug-cols" }, h("span"), h("span", {}, "Sample"), h("span", {}, "Family"), h("span", {}, "Style"),
+      h("span", {}, "Weight"), h("span", {}, "Evidence")),
+    ...rows, ...(unreadable ? [unreadable] : []));
+  drawBar();
+}
+
 // ---------- routing ----------
 // Renders the page for the current hash. Returns true when it scrolled to an anchor
 // (#guide/<id>, #faq/<id>), so the caller knows not to scroll back to the top.
@@ -1700,12 +1865,14 @@ function route() {
   const m = location.hash.match(/^#family\/(\d+)(?:\/(specimen|license|glyphs))?$/);
   const doc = location.hash.match(/^#(guide|faq)(?:\/([\w-]+))?$/);
   const onSelection = location.hash === "#selection";
-  const page = doc ? doc[1] : onSelection ? "bag" : "fonts";
-  for (const id of ["fonts", "bag", "guide", "faq"]) $(`rail-${id}`).classList.toggle("active", id === page);
+  const onDebug = location.hash === "#debug";
+  const page = doc ? doc[1] : onSelection ? "bag" : onDebug ? "debug" : "fonts";
+  for (const id of ["fonts", "bag", "guide", "faq", "debug"]) $(`rail-${id}`).classList.toggle("active", id === page);
   $("top-bag").classList.toggle("on", onSelection);
-  $("search").closest(".search").hidden = Boolean(m || doc || onSelection);
+  $("search").closest(".search").hidden = Boolean(m || doc || onSelection || onDebug);
   if (m && families[Number(m[1])]) renderFamily(Number(m[1]), m[2] || "specimen");
   else if (onSelection) renderSelection();
+  else if (onDebug) renderDebug();
   else if (doc) (doc[1] === "guide" ? renderGuide : renderFaq)();
   else renderList();
   const target = doc?.[2] && document.getElementById(doc[2]);

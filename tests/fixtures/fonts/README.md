@@ -17,3 +17,4 @@
 | `Inter-NoOS2.woff2` | `Inter-Regular.woff2` above, with the `OS/2` table deleted by fontTools; used by `site/no-os2.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
 | `Inter-VendorNul.woff2` | `Inter-Regular.woff2` above, with OS/2 `achVendID` set to `AB\0\0` by fontTools; used by `site/vendor-nul.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
 | `Fixture-Sans-Light-Italic.woff2` | `Inter-Regular.woff2` above, with name IDs 1/2/4/6 set to `.\x7f`/`\x7f` and 3/16/17 removed (mimics obfuscated foundry webfonts); used by `site/obfuscated-names.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
+| `Stripped-{Regular,BoldItalic,SemiBold,Black}.woff2` | `Inter-Regular.woff2` above, with name IDs 1/2/4/6 set to `""`/`Regular`/`?`/`?`, IDs 3/16/17 removed, and OS/2 `usWeightClass` 400/700/600/900 (BoldItalic also italic) by fontTools (mimics typographer.com's webfonts); used by `site/stripped-names.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
