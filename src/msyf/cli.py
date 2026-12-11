@@ -26,6 +26,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Scanning {args.url} …")
         catalog = scan(args.url, headed=args.headed)
         print(f"Found {len(catalog.entries)} font(s).")
+        for entry in catalog.entries:
+            if entry.error:
+                print(f"Warning: could not parse {entry.source_urls[0]}: {entry.error}", file=sys.stderr)
         if not catalog.entries:
             return 0
         server = PreviewServer(catalog, settings.dest, settings.format)

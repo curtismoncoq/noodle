@@ -1,6 +1,7 @@
 """Core save: write selected catalog entries to disk."""
 
 import re
+from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlparse
 
@@ -15,11 +16,14 @@ def save(
     edits: dict[str, dict],
     format: str,
     dest: Path,
+    raw: Sequence[str] = (),
 ) -> list[Path]:
     """Write each selected entry into `dest` (created if needed); return the paths.
 
     `desktop` writes the native sfnt flavour (.ttf for glyf, .otf for CFF),
     unwrapped from WOFF/WOFF2, with no outline conversion. `web` writes WOFF2.
+    Entries in `raw` (typically unparseable ones) are written as their original
+    captured bytes, named from the URL basename, regardless of `format`.
     """
     if format not in FORMATS:
         raise ValueError(f"unsupported format: {format!r}")
@@ -38,6 +42,13 @@ def save(
         path = _unique_path(dest, _stem(entry), ext)
         font.save(path)
         paths.append(path)
+    for entry_id in raw:
+        entry = catalog.get(entry_id)
+        basename = _url_basename(entry)
+        stem = _sanitise(basename.stem) or entry.id
+        path = _unique_path(dest, stem, _sanitise(basename.suffix))
+        path.write_bytes(entry.data)
+        paths.append(path)
     return paths
 
 
@@ -51,8 +62,11 @@ def _stem(entry: Entry) -> str:
         stem = _sanitise(f"{family}-{style}" if style else family)
         if stem:
             return stem
-    basename = PurePosixPath(unquote(urlparse(entry.source_urls[0]).path)).stem
-    return _sanitise(basename) or entry.id
+    return _sanitise(_url_basename(entry).stem) or entry.id
+
+
+def _url_basename(entry: Entry) -> PurePosixPath:
+    return PurePosixPath(unquote(urlparse(entry.source_urls[0]).path))
 
 
 def _unique_path(dest: Path, stem: str, ext: str) -> Path:

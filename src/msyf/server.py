@@ -95,6 +95,7 @@ class PreviewServer:
                         edits=body.get("edits", {}),
                         format=body.get("format", server.format),
                         dest=server.dest,
+                        raw=body.get("raw", []),
                     )
                 except Exception as e:
                     return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
