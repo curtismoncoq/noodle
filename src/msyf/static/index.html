@@ -14,6 +14,10 @@
   .name { font-weight: 600; }
   .meta { color: #666; font-size: 12px; word-break: break-all; }
   .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
+  .blocks { margin-top: 8px; }
+  .blocks summary { cursor: pointer; font-size: 13px; color: #444; }
+  .glyphs { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; margin: 4px 0 8px; }
+  .glyphs span { font-size: 22px; text-align: center; border: 1px solid #eee; border-radius: 4px; padding: 4px 0; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
   #status { margin-top: 16px; }
 </style>
@@ -51,9 +55,36 @@ function card(font) {
     sample.className = "sample";
     sample.style.fontFamily = `"msyf-${font.id}", monospace`;
     sample.textContent = SAMPLE;
-    el.append(sample);
+    el.append(sample, glyphTable(font));
   }
   return el;
+}
+
+// One collapsible glyph table per Unicode block; glyphs render on first open.
+function glyphTable(font) {
+  const wrap = document.createElement("div");
+  wrap.className = "blocks";
+  for (const block of font.blocks) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = `${block.name} (${block.code_points.length})`;
+    details.append(summary);
+    details.addEventListener("toggle", () => {
+      if (!details.open || details.querySelector(".glyphs")) return;
+      const grid = document.createElement("div");
+      grid.className = "glyphs";
+      grid.style.fontFamily = `"msyf-${font.id}", monospace`;
+      for (const cp of block.code_points) {
+        const cell = document.createElement("span");
+        cell.textContent = String.fromCodePoint(cp);
+        cell.title = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+        grid.append(cell);
+      }
+      details.append(grid);
+    });
+    wrap.append(details);
+  }
+  return wrap;
 }
 
 async function load() {
