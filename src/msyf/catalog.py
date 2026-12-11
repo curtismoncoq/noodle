@@ -119,47 +119,55 @@ def _is_private_use(code_point: int) -> bool:
 
 
 def _parse(entry: Entry) -> None:
+    """Fill in the entry from its font, or set `error` and leave the rest empty."""
     try:
         font = entry.open_font()
+        font.ensureDecompiled()  # tables load lazily; surface corrupt ones here
+        name = font["name"] if "name" in font else None
+
+        def get(name_id):
+            return name.getDebugName(name_id) if name else None
+
+        names = Names(
+            family=get(1),
+            style=get(2),
+            full=get(4),
+            postscript=get(6),
+            typographic_family=get(16),
+            typographic_subfamily=get(17),
+        )
+        cmap = font.getBestCmap() or {}
+        axes = []
+        if "fvar" in font:
+            axes = [
+                Axis(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes
+            ]
+        metadata = Metadata(
+            version=get(5),
+            designer=get(9),
+            vendor=get(8),
+            vendor_id=font["OS/2"].achVendID.strip() if "OS/2" in font else None,
+            copyright=get(0),
+            license=get(13),
+            license_url=get(14),
+        )
+        if "OS/2" in font:
+            metadata.fs_type = font["OS/2"].fsType
+            metadata.fs_type_label = fs_type_label(font["OS/2"].fsType)
+        flavour = None
+        if "glyf" in font:
+            flavour = "truetype"
+        elif "CFF " in font or "CFF2" in font:
+            flavour = "cff"
     except Exception as e:  # any parse failure keeps the entry with its error
         entry.error = f"{type(e).__name__}: {e}"
         return
-    name = font["name"] if "name" in font else None
-
-    def get(name_id):
-        return name.getDebugName(name_id) if name else None
-
-    entry.names = Names(
-        family=get(1),
-        style=get(2),
-        full=get(4),
-        postscript=get(6),
-        typographic_family=get(16),
-        typographic_subfamily=get(17),
-    )
-    cmap = font.getBestCmap() or {}
+    entry.names = names
     entry.blocks = _blocks(cmap)
-    if "fvar" in font:
-        entry.axes = [
-            Axis(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes
-        ]
+    entry.axes = axes
     entry.icon = sum(map(_is_private_use, cmap)) * 2 > len(cmap)
-    entry.metadata = Metadata(
-        version=get(5),
-        designer=get(9),
-        vendor=get(8),
-        vendor_id=font["OS/2"].achVendID.strip() if "OS/2" in font else None,
-        copyright=get(0),
-        license=get(13),
-        license_url=get(14),
-    )
-    if "OS/2" in font:
-        entry.metadata.fs_type = font["OS/2"].fsType
-        entry.metadata.fs_type_label = fs_type_label(font["OS/2"].fsType)
-    if "glyf" in font:
-        entry.flavour = "truetype"
-    elif "CFF " in font or "CFF2" in font:
-        entry.flavour = "cff"
+    entry.metadata = metadata
+    entry.flavour = flavour
 
 
 _FS_TYPE_USAGE = {0: "Installable", 2: "Restricted", 4: "Preview & Print", 8: "Editable"}

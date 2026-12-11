@@ -36,3 +36,14 @@ def test_raw_save_adds_suffix_on_collision(fixture_site, tmp_path):
 
     assert paths == [tmp_path / "Corrupt-2.woff2"]
     assert (tmp_path / "Corrupt.woff2").read_bytes() == b"already here"
+
+
+def test_font_with_corrupt_table_is_kept_with_error_and_scan_continues(fixture_site):
+    with scan(f"{fixture_site}/bad-cmap.html") as catalog:
+        assert len(catalog.entries) == 2
+        [broken] = [e for e in catalog.entries if e.error]
+        assert broken.source_urls == [f"{fixture_site}/fonts/Inter-BadCmap.woff2"]
+        assert "cmap" in broken.error
+        assert broken.names.family is None
+        assert broken.blocks == []
+        assert broken.metadata.version is None
