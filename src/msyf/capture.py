@@ -12,6 +12,9 @@ from playwright.sync_api import sync_playwright
 from .errors import MsyfError
 
 FONT_EXTENSIONS = (".woff2", ".woff", ".ttf", ".otf")
+FONT_MAGIC = (b"wOF2", b"wOFF", b"\x00\x01\x00\x00", b"OTTO", b"true")
+# Resource types never sniffed for font bytes.
+_NOT_FONT_TYPES = {"stylesheet", "document", "script", "image"}
 IDLE_MS = 500  # the network counts as idle after this long with nothing in flight
 IDLE_TIMEOUT_MS = 15_000  # give up waiting for idle on pages that never settle
 
@@ -162,6 +165,8 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
                     responses.append(r)
                 elif r.request.resource_type == "stylesheet":
                     sheets.append(r)
+                elif r.request.resource_type not in _NOT_FONT_TYPES:
+                    responses.append(r)  # kept only if its bytes look like a font
 
             page.on("response", on_response)
             _disable_cache(page)
@@ -181,8 +186,11 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
             captures = []
             for r in responses:
                 try:
-                    if r.ok:
-                        captures.append(Capture(url=r.url, data=r.body(), face=_face_for(r, faces)))
+                    if not r.ok:
+                        continue
+                    data = r.body()
+                    if _is_font(r) or data[:4] in FONT_MAGIC:
+                        captures.append(Capture(url=r.url, data=data, face=_face_for(r, faces)))
                 except PlaywrightError:
                     pass  # body no longer available (e.g. redirect); skip
             for data_url in dict.fromkeys(data_urls):  # dedupe, keep order

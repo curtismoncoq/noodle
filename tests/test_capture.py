@@ -14,3 +14,10 @@ def test_font_loaded_through_a_redirect_keeps_its_font_face_rule(fixture_site):
     with scan(f"{fixture_site}/redirect.html") as catalog:
         [entry] = catalog.entries
         assert len(entry.subsets) == 3
+
+
+def test_font_fetched_from_an_extensionless_octet_stream_url_is_captured(fixture_site):
+    with scan(f"{fixture_site}/opaque.html") as catalog:
+        [entry] = catalog.entries
+        assert entry.source_urls == [f"{fixture_site}/opaque"]
+        assert entry.names.family == "Inter"

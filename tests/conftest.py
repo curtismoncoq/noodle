@@ -5,7 +5,7 @@ with tests/fixtures/fonts/ mounted at /fonts/. Add pages to site/ and fonts to
 fonts/; reference fonts from pages as "/fonts/<file>".
 
 Extra routes: "/redirect/<path>" answers 302 to "/<path>", and
-"/opaque/<file>" serves "/fonts/<file>" as application/octet-stream.
+"/opaque" serves /fonts/Inter-Regular.woff2 as application/octet-stream.
 """
 
 import functools
@@ -25,8 +25,8 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", self.path.removeprefix("/redirect"))
             self.end_headers()
-        elif self.path.startswith("/opaque/"):
-            data = (Path(self.directory) / "fonts" / self.path.removeprefix("/opaque/")).read_bytes()
+        elif self.path == "/opaque":
+            data = (Path(self.directory) / "fonts" / "Inter-Regular.woff2").read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))
