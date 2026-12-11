@@ -7,6 +7,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from fontTools import unicodedata
 from fontTools.ttLib import TTFont
 
 from .capture import Capture
@@ -23,12 +24,21 @@ class Names:
 
 
 @dataclass
+class Block:
+    """A Unicode block and the code points a font maps in it, ascending."""
+
+    name: str
+    code_points: list[int]
+
+
+@dataclass
 class Entry:
     id: str
     source_urls: list[str]
     path: Path  # captured bytes, in the catalog's temp dir
     names: Names = field(default_factory=Names)
     flavour: str | None = None  # "truetype" | "cff"
+    blocks: list[Block] = field(default_factory=list)  # mapped code points only
     error: str | None = None  # set when the bytes could not be parsed
 
     @property
@@ -78,10 +88,21 @@ def _parse(entry: Entry) -> None:
         typographic_family=get(16),
         typographic_subfamily=get(17),
     )
+    entry.blocks = _blocks(font.getBestCmap() or {})
     if "glyf" in font:
         entry.flavour = "truetype"
     elif "CFF " in font or "CFF2" in font:
         entry.flavour = "cff"
+
+
+def _blocks(cmap: dict[int, str]) -> list[Block]:
+    blocks: list[Block] = []
+    for cp in sorted(cmap):
+        name = unicodedata.block(chr(cp))
+        if not blocks or blocks[-1].name != name:
+            blocks.append(Block(name, []))
+        blocks[-1].code_points.append(cp)
+    return blocks
 
 
 def build_catalog(url: str, captures: list[Capture]) -> Catalog:
