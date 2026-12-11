@@ -7,3 +7,10 @@ def test_font_served_from_browser_cache_is_still_captured(fixture_site):
     with scan(f"{fixture_site}/reload.html") as catalog:
         urls = [u for e in catalog.entries for u in e.source_urls]
     assert urls == [f"{fixture_site}/fonts/Inter-Regular.woff2"]
+
+
+def test_font_loaded_through_a_redirect_keeps_its_font_face_rule(fixture_site):
+    # Subsets are grouped only when each one's @font-face unicode-range is known.
+    with scan(f"{fixture_site}/redirect.html") as catalog:
+        [entry] = catalog.entries
+        assert len(entry.subsets) == 3

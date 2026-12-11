@@ -182,7 +182,7 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
             for r in responses:
                 try:
                     if r.ok:
-                        captures.append(Capture(url=r.url, data=r.body(), face=faces.get(r.url)))
+                        captures.append(Capture(url=r.url, data=r.body(), face=_face_for(r, faces)))
                 except PlaywrightError:
                     pass  # body no longer available (e.g. redirect); skip
             for data_url in dict.fromkeys(data_urls):  # dedupe, keep order
@@ -193,6 +193,16 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
             return captures
         finally:
             browser.close()
+
+
+def _face_for(response, faces: dict[str, FontFace]) -> FontFace | None:
+    """The rule whose `src` named this response's URL or any URL that redirected to it."""
+    request = response.request
+    while request is not None:
+        if request.url in faces:
+            return faces[request.url]
+        request = request.redirected_from
+    return None
 
 
 def _read_font_faces(page, sheets) -> dict[str, FontFace]:
