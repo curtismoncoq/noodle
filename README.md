@@ -48,10 +48,10 @@ thin adapter.
 
 | Module | Role |
 | --- | --- |
-| `src/msyf/capture.py` | Drive Chrome with Playwright and collect font responses |
-| `src/msyf/catalog.py` | `Catalog` / `Entry` / `Names`; parse captured bytes with fontTools |
+| `src/msyf/capture.py` | Drive Chrome with Playwright; collect font responses and the `@font-face` rules that declared them |
+| `src/msyf/catalog.py` | `Catalog` / `Entry` / `Names`; parse captured bytes with fontTools; group unicode-range subsets |
 | `src/msyf/scan.py` | `scan()`: capture, then build the catalog |
-| `src/msyf/save.py` | `save()`: convert, name and write files |
+| `src/msyf/save.py` | `save()`: merge subset groups, convert, name and write files |
 | `src/msyf/config.py` | Resolve destination and default format |
 | `src/msyf/server.py` | Preview HTTP server (`/`, `/api/fonts`, `/fonts/<id>`, `/api/save`) |
 | `src/msyf/static/index.html` | Preview page (vanilla HTML/JS, no build step) |

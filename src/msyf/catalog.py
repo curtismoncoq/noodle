@@ -4,13 +4,14 @@ import hashlib
 import io
 import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import astuple, dataclass, field
 from pathlib import Path
 
 from fontTools import unicodedata
+from fontTools.merge import Merger
 from fontTools.ttLib import TTFont
 
-from .capture import Capture
+from .capture import Capture, FontFace
 
 
 @dataclass
@@ -52,12 +53,22 @@ class Entry:
     axes: list[Axis] = field(default_factory=list)  # empty for static fonts
     icon: bool = False  # most mapped code points are in a Private Use Area
     error: str | None = None  # set when the bytes could not be parsed
+    # Unicode-range subsets of one face, grouped into this entry and merged on
+    # demand. Empty for an ordinary entry.
+    subsets: list["Entry"] = field(default_factory=list)
 
     @property
     def data(self) -> bytes:
+        """The font's bytes; for a subset group, the merged font (may raise)."""
+        if self.subsets:
+            buf = io.BytesIO()
+            self.open_font().save(buf)
+            return buf.getvalue()
         return self.path.read_bytes()
 
     def open_font(self) -> TTFont:
+        if self.subsets:
+            return Merger().merge([s.open_font() for s in self.subsets])
         return TTFont(io.BytesIO(self.data))
 
 
@@ -165,6 +176,7 @@ def _dedupe(captures: list[Capture]) -> list[list[Capture]]:
 def build_catalog(url: str, captures: list[Capture]) -> Catalog:
     tempdir = Path(tempfile.mkdtemp(prefix="msyf-"))
     entries = []
+    faces = {}
     for group in _dedupe(captures):
         best = group[0]
         entry_id = hashlib.sha256(best.data).hexdigest()[:12]
@@ -174,4 +186,73 @@ def build_catalog(url: str, captures: list[Capture]) -> Catalog:
         entry = Entry(id=entry_id, source_urls=urls, path=path)
         _parse(entry)
         entries.append(entry)
-    return Catalog(url=url, entries=entries, tempdir=tempdir)
+        faces[entry_id] = best.face
+    return Catalog(url=url, entries=_group_subsets(entries, faces, tempdir), tempdir=tempdir)
+
+
+def _group_subsets(
+    entries: list[Entry], faces: dict[str, FontFace | None], tempdir: Path
+) -> list[Entry]:
+    """Group entries that are unicode-range subsets of one face into one entry.
+
+    Members share declared family, weight and style and internal names, and
+    their declared unicode-ranges are disjoint. A group takes the place of its
+    first member.
+    """
+    groups: dict[tuple, list[tuple[Entry, list[tuple[int, int]]]]] = {}
+    for entry in entries:
+        face = faces[entry.id]
+        if entry.error is None and face is not None and face.unicode_range:
+            key = (face.family.lower(), face.weight, face.style, astuple(entry.names), entry.flavour)
+            try:
+                ranges = _parse_unicode_range(face.unicode_range)
+            except ValueError:
+                continue  # malformed unicode-range: leave the entry ungrouped
+            groups.setdefault(key, []).append((entry, ranges))
+    replaced: dict[str, Entry | None] = {}
+    for group_members in groups.values():
+        members = [m for m, _ in group_members]
+        if len(members) < 2 or not _disjoint([r for _, r in group_members]):
+            continue
+        group_id = hashlib.sha256("".join(m.id for m in members).encode()).hexdigest()[:12]
+        group = Entry(
+            id=group_id,
+            source_urls=[u for m in members for u in m.source_urls],
+            path=tempdir / group_id,
+            names=members[0].names,
+            flavour=members[0].flavour,
+            axes=members[0].axes,
+            subsets=members,
+        )
+        # Coverage from the members' cmaps, so scanning never has to merge.
+        cmap = dict.fromkeys((cp for m in members for b in m.blocks for cp in b.code_points), "")
+        group.blocks = _blocks(cmap)
+        group.icon = sum(map(_is_private_use, cmap)) * 2 > len(cmap)
+        replaced[members[0].id] = group
+        replaced.update({m.id: None for m in members[1:]})
+    result = []
+    for entry in entries:
+        new = replaced.get(entry.id, entry)
+        if new is not None:
+            result.append(new)
+    return result
+
+
+def _parse_unicode_range(text: str) -> list[tuple[int, int]]:
+    """`U+0025-00FF, U+4??` -> [(0x25, 0xFF), (0x400, 0x4FF)]."""
+    ranges = []
+    for part in text.split(","):
+        part = part.strip().upper().removeprefix("U+")
+        if not part:
+            continue
+        if "-" in part:
+            lo, hi = part.split("-", 1)
+            ranges.append((int(lo, 16), int(hi.strip().removeprefix("U+"), 16)))
+        else:
+            ranges.append((int(part.replace("?", "0"), 16), int(part.replace("?", "F"), 16)))
+    return ranges
+
+
+def _disjoint(ranges: list[list[tuple[int, int]]]) -> bool:
+    spans = sorted((lo, hi) for rs in ranges for lo, hi in rs)
+    return all(prev[1] < nxt[0] for prev, nxt in zip(spans, spans[1:]))

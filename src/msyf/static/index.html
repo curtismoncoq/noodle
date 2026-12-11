@@ -31,6 +31,7 @@
   .format input { position: absolute; opacity: 0; }
   .format label:has(input:checked) { background: #111; color: #fff; }
   #status { margin-top: 16px; }
+  .warning { color: #a15c00; }
 </style>
 </head>
 <body>
@@ -191,6 +192,12 @@ $("save").addEventListener("click", async () => {
     list.append(li);
   }
   $("status").append(list);
+  for (const w of body.warnings || []) {
+    const warning = document.createElement("p");
+    warning.className = "warning";
+    warning.textContent = "Warning: " + w;
+    $("status").append(warning);
+  }
 });
 
 load();
