@@ -16,6 +16,7 @@
   .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
   #status { margin-top: 16px; }
+  .warning { color: #a15c00; }
 </style>
 </head>
 <body>
@@ -85,6 +86,12 @@ $("save").addEventListener("click", async () => {
     list.append(li);
   }
   $("status").append(list);
+  for (const w of body.warnings || []) {
+    const warning = document.createElement("p");
+    warning.className = "warning";
+    warning.textContent = "Warning: " + w;
+    $("status").append(warning);
+  }
 });
 
 load();

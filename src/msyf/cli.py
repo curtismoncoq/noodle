@@ -35,6 +35,8 @@ def main(argv: list[str] | None = None) -> int:
             server.saved.wait()
         finally:
             server.stop()
+        for warning in server.saved_warnings:
+            print(f"msyf: warning: {warning}", file=sys.stderr)
         for path in server.saved_paths:
             print(path)
         return 0

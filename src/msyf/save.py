@@ -1,10 +1,14 @@
 """Core save: write selected catalog entries to disk."""
 
 import re
+import warnings
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlparse
 
+from fontTools.ttLib import TTFont
+
 from .catalog import Catalog, Entry
+from .errors import MsyfWarning
 
 FORMATS = ("desktop",)
 
@@ -19,7 +23,9 @@ def save(
     """Write each selected entry into `dest` (created if needed); return the paths.
 
     `desktop` writes the native sfnt flavour (.ttf for glyf, .otf for CFF),
-    unwrapped from WOFF/WOFF2, with no outline conversion.
+    unwrapped from WOFF/WOFF2, with no outline conversion. A subset group is
+    merged into one file; if merging fails, each subset is written separately
+    and an `MsyfWarning` is issued.
     """
     if format not in FORMATS:
         raise ValueError(f"unsupported format: {format!r}")
@@ -28,13 +34,29 @@ def save(
     paths = []
     for entry_id in selection:
         entry = catalog.get(entry_id)
-        font = entry.open_font()
-        font.flavor = None
-        ext = ".otf" if entry.flavour == "cff" else ".ttf"
-        path = _unique_path(dest, _stem(entry), ext)
-        font.save(path)
-        paths.append(path)
+        try:
+            parts = [(entry, entry.open_font())]
+        except Exception as e:
+            if not entry.subsets:
+                raise
+            warnings.warn(
+                f"Could not merge the {len(entry.subsets)} subsets of {_stem(entry)} "
+                f"({type(e).__name__}: {e}); saving them as separate files.",
+                MsyfWarning,
+                stacklevel=2,
+            )
+            parts = [(s, s.open_font()) for s in entry.subsets]
+        for part, font in parts:
+            paths.append(_write(dest, part, font))
     return paths
+
+
+def _write(dest: Path, entry: Entry, font: TTFont) -> Path:
+    font.flavor = None
+    ext = ".otf" if entry.flavour == "cff" else ".ttf"
+    path = _unique_path(dest, _stem(entry), ext)
+    font.save(path)
+    return path
 
 
 def _sanitise(text: str) -> str:

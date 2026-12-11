@@ -7,10 +7,12 @@ import dataclasses
 import http.server
 import json
 import threading
+import warnings
 from importlib import resources
 from pathlib import Path
 
 from .catalog import Catalog, Entry
+from .errors import MsyfWarning
 from .save import save
 
 FONT_MIME = {b"wOF2": "font/woff2", b"wOFF": "font/woff", b"OTTO": "font/otf"}
@@ -19,6 +21,7 @@ FONT_MIME = {b"wOF2": "font/woff2", b"wOFF": "font/woff", b"OTTO": "font/otf"}
 def entry_json(entry: Entry) -> dict:
     data = dataclasses.asdict(entry)
     data.pop("path")
+    data.pop("subsets")  # members of a group; the page shows the group
     return data
 
 
@@ -29,6 +32,7 @@ class PreviewServer:
         self.format = format
         self.saved = threading.Event()
         self.saved_paths: list[Path] = []
+        self.saved_warnings: list[str] = []
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
 
@@ -75,9 +79,13 @@ class PreviewServer:
                     )
                 elif self.path.startswith("/fonts/"):
                     try:
-                        data = server.catalog.get(self.path.removeprefix("/fonts/")).data
+                        entry = server.catalog.get(self.path.removeprefix("/fonts/"))
                     except StopIteration:
                         return self._json({"error": "unknown font"}, 404)
+                    try:
+                        data = entry.data  # a subset group previews as one merged face
+                    except Exception:
+                        data = entry.subsets[0].data if entry.subsets else b""
                     self._send(200, data, FONT_MIME.get(data[:4], "font/ttf"))
                 else:
                     self._json({"error": "not found"}, 404)
@@ -89,17 +97,24 @@ class PreviewServer:
                     return self._json({"error": "already saved"}, 409)
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 try:
-                    paths = save(
-                        server.catalog,
-                        selection=body.get("selection", []),
-                        edits=body.get("edits", {}),
-                        format=body.get("format", server.format),
-                        dest=server.dest,
-                    )
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter("always", MsyfWarning)
+                        paths = save(
+                            server.catalog,
+                            selection=body.get("selection", []),
+                            edits=body.get("edits", {}),
+                            format=body.get("format", server.format),
+                            dest=server.dest,
+                        )
                 except Exception as e:
                     return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
                 server.saved_paths = paths
-                self._json({"paths": [str(p) for p in paths]})
+                server.saved_warnings = [
+                    str(w.message) for w in caught if issubclass(w.category, MsyfWarning)
+                ]
+                self._json(
+                    {"paths": [str(p) for p in paths], "warnings": server.saved_warnings}
+                )
                 server.saved.set()
 
         return Handler
