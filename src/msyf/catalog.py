@@ -69,6 +69,8 @@ class Entry:
     blocks: list[Block] = field(default_factory=list)  # mapped code points only
     axes: list[Axis] = field(default_factory=list)  # empty for static fonts
     icon: bool = False  # most mapped code points are in a Private Use Area
+    weight: int | None = None  # OS/2 usWeightClass
+    italic: bool = False  # OS/2 fsSelection italic bit
     # True when the font's own names were junk and `names` came from its
     # @font-face rule and URL; `save` then writes them into the font.
     names_deduced: bool = False
@@ -165,6 +167,8 @@ def _parse(entry: Entry) -> None:
         if "OS/2" in font:
             metadata.fs_type = font["OS/2"].fsType
             metadata.fs_type_label = fs_type_label(font["OS/2"].fsType)
+        weight = font["OS/2"].usWeightClass if "OS/2" in font else None
+        italic = bool(font["OS/2"].fsSelection & 1) if "OS/2" in font else False
         flavour = None
         if "glyf" in font:
             flavour = "truetype"
@@ -179,6 +183,8 @@ def _parse(entry: Entry) -> None:
     entry.icon = _is_icon(cmap)
     entry.metadata = metadata
     entry.flavour = flavour
+    entry.weight = weight
+    entry.italic = italic
 
 
 _FS_TYPE_USAGE = {0: "Installable", 2: "Restricted", 4: "Preview & Print", 8: "Editable"}
@@ -340,6 +346,8 @@ def _group_subsets(
             metadata=members[0].metadata,
             flavour=members[0].flavour,
             axes=members[0].axes,
+            weight=members[0].weight,
+            italic=members[0].italic,
             subsets=members,
         )
         # Coverage from the members' cmaps, so scanning never has to merge.
