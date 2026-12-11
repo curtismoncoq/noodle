@@ -175,7 +175,10 @@
   .check input { width: 18px; height: 18px; }
 
   /* Results */
-  .results.list .item { border-bottom: 1px solid var(--line); padding: 24px 0 28px; }
+  .results.list .item { border-bottom: 1px solid var(--line); padding: 24px 24px 28px; transition: background .15s, border-color .15s; }
+  /* Hovered row: tinted, rounded, and the separators above and below it fade out. */
+  .results.list .item:hover { border-radius: 8px; border-bottom-color: transparent; }
+  .results.list .item:has(+ .item:hover) { border-bottom-color: transparent; }
   .results.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 12px; }
   .results.grid .item { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 24px 24px; }
   .results.grid .item:hover, .results.list .item:hover { background: var(--hover); }
@@ -391,7 +394,10 @@
 <aside class="drawer" id="drawer" aria-label="Filters"></aside>
 <script>
 const $ = (id) => document.getElementById(id);
-const SAMPLE = "Everyone has the right to freedom of thought";
+const SAMPLE = "Everyone has the right to freedom of thought, conscience and religion; this right includes freedom to change his religion or belief, and freedom, either alone or in community with others and in public or private, to manifest his religion or belief in teaching, practice, worship and observance.";
+// Faces for the empty states; one is picked at random each time, like Google's.
+const EMOTES = ["(>_<)", "\\(o_o)/", "(·.·)", "\\(^Д^)/", "(≥o≤)", "(;-;)", "(o^^)o", "(˚Δ˚)b", "(='X'=)", "(^-^*)", "(^_^)b"];
+const emote = () => EMOTES[Math.floor(Math.random() * EMOTES.length)];
 const HERO = "Whereas recognition of the inherent dignity";
 const TESTER = [
   "Type is a beautiful group of letters, not a group of beautiful letters.",
@@ -818,8 +824,7 @@ function renderResults() {
   const items = shown.map(([fam, i]) => h("div", { className: "item" },
     h("div", { className: "item-head" },
       h("a", { className: "item-name", href: `#family/${i}`, textContent: nameOf(fam) }),
-      h("span", { className: "muted", textContent: summary(fam) }),
-      h("div", { className: "end" }, bagButton(() => fam.inBag, () => { fam.inBag = !fam.inBag; }))),
+      h("span", { className: "muted", textContent: summary(fam) })),
     h("a", { className: "item-sample", href: `#family/${i}`, "data-sample": "", style: fontCss(fam, current(fam), ui.size) },
       ui.text || SAMPLE)));
   const errItems = errs.map((font) => h("div", { className: "item error" },
@@ -832,7 +837,7 @@ function renderResults() {
     ...items,
     ...(errItems.length ? [h("div", { className: "section-label", textContent: "Unreadable fonts" }), ...errItems] : []),
     ...(items.length || errItems.length ? [] : [h("div", { className: "empty-state" },
-      h("div", { className: "emote", textContent: "(>_<)" }),
+      h("div", { className: "emote", textContent: emote() }),
       h("p", { textContent: "Try removing one of your selected filters to see more fonts:" }),
       h("div", { className: "chips" }, activeFilterChips()),
       h("button", { className: "btn", onclick: () => {
@@ -870,7 +875,7 @@ function renderSelection() {
 
   if (!n && !ui.done) {
     $("main").replaceChildren(h("div", { className: "empty-state" },
-      h("div", { className: "emote", textContent: "\\(o_o)/" }),
+      h("div", { className: "emote", textContent: emote() }),
       h("p", {}, "You don't have any fonts yet.", h("br"), "Choose a font to get started."),
       h("a", { className: "btn", href: "#" }, "Browse fonts")));
     return;

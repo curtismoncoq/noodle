@@ -14,7 +14,7 @@ filters); click a family to open its page, with **Specimen** (samples, styles,
 name editing), **License** (metadata, license, embedding) and **Glyphs** (every
 mapped character) tabs. `--headed` shows the browser and waits for Enter, so you can get past
 cookie walls or logins first. Add the families you want to the selection with
-**+** or **Get font**, then open the bag, pick **Desktop** (native
+**Get font** on their page (unreadable fonts, which have no page, with **+**), then open the bag, pick **Desktop** (native
 `.ttf`/`.otf`) or **Web** (WOFF2) and click **Download all** to write them into
 `--out` (default: config `out_dir`, else `~/Downloads`), inside a `<domain>/`
 folder. **Cancel without saving** (or Ctrl-C) quits without saving. Fonts whose internal names are junk get
