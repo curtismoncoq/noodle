@@ -4,78 +4,566 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>msyf</title>
+<link rel="icon" href="data:,">
 <style>
-  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 24px 16px; color: #111; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-  h1 { font-size: 20px; margin: 0; }
-  .dest { color: #666; font-size: 13px; }
-  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
-  .card.error { color: #888; background: #f6f6f6; }
-  .raw { display: inline-flex; gap: 6px; margin-top: 8px; font-size: 13px; color: #111; }
-  .card.off { opacity: 0.5; }
-  .head { display: flex; align-items: center; gap: 8px; }
-  .name { font-weight: 600; }
-  .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eee; color: #444; }
-  .meta { color: #666; font-size: 12px; word-break: break-all; }
-  .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
-  .blocks { margin-top: 8px; }
-  .blocks summary { cursor: pointer; font-size: 13px; color: #444; }
-  .glyphs { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; margin: 4px 0 8px; }
-  .glyphs span { font-size: 22px; text-align: center; border: 1px solid #eee; border-radius: 4px; padding: 4px 0; }
-  .axes { display: grid; grid-template-columns: auto 1fr 4em; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 12px; }
-  .axes code { color: #666; }
-  .axes output { text-align: right; font-variant-numeric: tabular-nums; }
-  .fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 13px; }
-  .fields label { color: #666; }
-  .fields input, .fields textarea { font: inherit; padding: 3px 6px; min-width: 0; }
-  .license { border: 1px solid #eee; border-radius: 6px; margin: 8px 0 0; padding: 4px 8px 8px; font-size: 13px; }
-  .license legend { color: #666; font-size: 12px; }
-  .more > summary { cursor: pointer; color: #444; }
-  .toggle-all { font-size: 12px; padding: 2px 8px; margin-bottom: 4px; }
-  .embed { display: block; margin-top: 6px; color: #444; }
-  .derived { color: #666; font-size: 12px; margin-top: 4px; }
-  .fields select { font: inherit; padding: 3px 6px; justify-self: start; }
-  .pane { margin-top: 4px; }
-  .chooser { display: flex; align-items: center; gap: 12px; }
-  .style-slider { flex: 1; max-width: 240px; }
-  .show-more > summary { cursor: pointer; font-weight: 600; color: #333; }
-  .show-more > :not(summary) { margin-left: 12px; }
-  details { margin-top: 8px; font-size: 13px; }
-  button { font: inherit; padding: 8px 16px; cursor: pointer; }
-  .actions { display: flex; align-items: center; gap: 12px; }
-  .format { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; }
-  .format label { padding: 6px 12px; cursor: pointer; }
-  .format input { position: absolute; opacity: 0; }
-  .format label:has(input:checked) { background: #111; color: #fff; }
-  #status { margin-top: 16px; }
-  .warning { color: #a15c00; }
+  @font-face { font-family: "Noodle Sans Flex"; src: url(/static/fonts/NoodleSansFlex-Regular.ttf) format("truetype"); font-weight: 400 520; font-display: block; }
+  @font-face { font-family: "Noodle Symbols"; src: url(/static/fonts/NoodleSymbols-Regular.ttf) format("truetype"); font-display: block; }
+  /* Tokens measured from fonts.google.com (dark and light themes). */
+  :root {
+    --bg: #131314; --rail: #1e1f20; --surface: #1e1f20; --surface-2: #282a2c; --surface-3: #333537; --drawer: #1b1b1b;
+    --search: rgba(209,225,255,.08); --line: #444746; --text: #e3e3e3; --muted: #c4c7c5; --dim: #8e918f;
+    --accent: #a8c7fa; --on-accent: #062e6f; --tonal: #004a77; --on-tonal: #c2e7ff; --on-tonal-2: #7fcfff;
+    --warn: #f2b8b5; --hover: rgba(255,255,255,.08); --radius: 16px; --rail-w: 96px; --drawer-w: 320px; --pad: 60px; --max: 1400px;
+    color-scheme: dark;
+  }
+  :root[data-theme=light] {
+    --bg: #ffffff; --rail: #f0f4f9; --surface: #f0f4f9; --surface-2: #e9eef6; --surface-3: #dde3ea; --drawer: #f8fafd;
+    --search: rgba(105,145,214,.08); --line: #c4c7c5; --text: #1f1f1f; --muted: #444746; --dim: #5e5e5e;
+    --accent: #0b57d0; --on-accent: #ffffff; --tonal: #c2e7ff; --on-tonal: #004a77; --on-tonal-2: #00639b;
+    --warn: #b3261e; --hover: rgba(31,31,31,.08);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/24px "Noodle Sans Flex", system-ui, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input[type=checkbox] { accent-color: var(--accent); }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  /* Sliders: thin track filled up to a round knob. --p (0–1) is set from JS; the fill edge
+     follows the knob's centre, which travels from 10px to (width - 10px). */
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 48px; margin: 0; background: none; cursor: pointer; --p: .5; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+    background: radial-gradient(circle at calc(100% - 2px) 50%, var(--accent) 1.5px, transparent 2px),
+      linear-gradient(to right, var(--accent) calc(10px + (100% - 20px) * var(--p)), var(--tonal) 0); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 2px 1px -1px rgba(0,0,0,.2), 0 1px 1px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.12);
+    transition: box-shadow .15s; }
+  input[type=range]:hover::-webkit-slider-thumb { box-shadow: 0 0 0 14px var(--hover); }
+  input[type=range]:active::-webkit-slider-thumb, input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 20%, transparent); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--tonal); }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); }
+  input[type=range]:focus-visible { outline: none; }
+  [hidden] { display: none !important; }
+  /* Icons fill in (FILL axis) when their control is selected or pressed. */
+  .icon { font-family: "Noodle Symbols"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+    letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr;
+    font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; user-select: none;
+    font-variation-settings: "FILL" 0, "GRAD" 0, "ROND" 50; transition: font-variation-settings .3s ease-out; }
+  .rail a.active .icon, .tabs a.active .icon, .seg .on .icon, .seg label:has(input:checked) .icon,
+  .icon-btn.on .icon, .chip.on .icon, :is(button, a):active .icon {
+    font-variation-settings: "FILL" 1, "GRAD" 200, "ROND" 100; animation: fill-in .3s ease-out; }
+  @keyframes fill-in { from { font-variation-settings: "FILL" 0, "GRAD" 0, "ROND" 50; } }
+  .muted { color: var(--dim); }
+
+  /* Rail */
+  .rail { position: fixed; inset: 0 auto 0 0; width: var(--rail-w); background: var(--rail); z-index: 30;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 0; }
+  .rail a { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 80px; height: 60px; padding-top: 4px;
+    font-size: 12px; line-height: 16px; font-weight: 460; color: var(--muted); }
+  .rail .pill { width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background .2s; }
+  .rail a:hover .pill { background: var(--hover); }
+  .rail a.active { color: var(--on-tonal-2); font-weight: 520; font-variation-settings: "ROND" 100; }
+  .rail a.active .pill { background: var(--tonal); }
+  .rail a[aria-disabled] { cursor: default; }
+  .rail a[aria-disabled]:hover .pill { background: none; }
+  .rail .theme { margin-top: auto; width: 48px; height: 48px; }
+
+  /* Top bar: search row plus the page's own bar (filters / specimen tabs); both stay on scroll. */
+  .app { margin-left: var(--rail-w); transition: margin-left .3s cubic-bezier(0, 0, .2, 1); }
+  .top { position: sticky; top: 0; z-index: 20; background: var(--bg); }
+  .top-inner { max-width: var(--max); margin: 0 auto; display: flex; flex-direction: column; gap: 24px; padding: 16px var(--pad); }
+  .top-row { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+  /* Sized like Google's lockup: a 200×48 link, ~20px mark, ~18px-tall wordmark. */
+  .logo { display: flex; align-items: center; gap: 10px; width: 200px; height: 48px; padding-left: 13px; flex: none; color: var(--text); }
+  .logo .mark { height: 20px; width: auto; flex: none; }
+  .logo .wordmark { height: 18px; width: auto; flex: none; }
+  :root[data-theme=light] .mark-dark, :root:not([data-theme=light]) .mark-light { display: none; }
+  .search { flex: 1; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px 0 12px;
+    background: var(--search); border-radius: 48px; color: var(--muted); cursor: text; }
+  .search:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 16px; line-height: 24px; color: var(--text); }
+  .search input::-webkit-search-cancel-button { filter: grayscale(1); }
+  .bag.icon-btn { position: relative; width: 48px; height: 48px; margin-left: 16px; }
+  .search[hidden] + .bag { margin-left: auto; }
+  .badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--accent); color: var(--on-accent); font-size: 11px; line-height: 1; font-weight: 520; display: grid; place-items: center; }
+  .subbar:empty { display: none; }
+  /* At least a screen tall, so the footer only shows once you scroll, as on Google's pages. */
+  main { max-width: var(--max); min-height: 100vh; margin: 0 auto; padding: 16px var(--pad) 96px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 24px 0 16px;
+    border-radius: 20px; border: 1px solid var(--line); background: none; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--accent); }
+  .btn .icon { font-size: 20px; }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 520; font-variation-settings: "ROND" 100; }
+  .btn.primary:hover { box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.3); }
+  .btn.tonal { background: var(--tonal); color: var(--on-tonal); border-color: transparent; font-weight: 520; font-variation-settings: "ROND" 100; }
+  .btn.text { border-color: transparent; padding: 0 16px 0 12px; }
+  .btn.big { height: 56px; border-radius: 28px; font-size: 16px; width: 100%; }
+  .btn:disabled { opacity: .38; cursor: default; box-shadow: none; background: none; color: var(--text); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; border: 0; background: none;
+    cursor: pointer; color: var(--muted); flex: none; transition: background .2s; }
+  .icon-btn:hover { background: var(--hover); }
+  .icon-btn.on { background: var(--tonal); color: var(--on-tonal); }
+  .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-weight: 500; }
+  /* Segmented buttons (Row/Grid, Desktop/Web): outlined, the checked one gets a tonal fill and outline. */
+  .seg { display: inline-flex; flex: none; }
+  .seg > * { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 16px;
+    background: none; border: 1px solid var(--line); margin: 0; cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 460; }
+  .seg > * + * { margin-left: -1px; }
+  .seg > :first-child { border-radius: 20px 0 0 20px; }
+  .seg > :last-child { border-radius: 0 20px 20px 0; }
+  .seg > :hover { background: var(--hover); }
+  .seg .on, .seg label:has(input:checked) { background: var(--tonal); color: var(--on-tonal); border-color: var(--on-tonal); z-index: 1; }
+  .seg .on .icon, .seg label:has(input:checked) .icon { color: var(--on-tonal-2); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg .icon { font-size: 20px; }
+
+  /* Selects: filled box with a drop-down arrow. */
+  .select { position: relative; display: inline-flex; flex: none; }
+  .select select { -webkit-appearance: none; appearance: none; height: 48px; width: 100%; background: var(--surface-2); border: 0; border-radius: 8px;
+    padding: 0 36px 0 16px; cursor: pointer; outline: none; color: var(--text); }
+  .select select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .select .icon { position: absolute; right: 8px; top: 12px; pointer-events: none; color: var(--muted); }
+
+  /* Toolbar */
+  .toolbar { display: flex; align-items: center; gap: 16px; margin: 8px 0 16px; }
+  .pill-input { flex: 1; min-width: 120px; height: 48px; background: transparent; border: 1px solid var(--line); border-radius: 24px; padding: 0 24px; outline: none; }
+  .pill-input:focus { border-color: var(--accent); }
+  .size { display: flex; align-items: center; gap: 16px; }
+  .size input[type=range] { width: 160px; }
+  .chooser { display: flex; align-items: center; gap: 16px; }
+  .chooser input[type=range] { flex: 1; min-width: 80px; }
+  .list-bar { display: flex; align-items: center; gap: 24px; }
+  .list-bar .seg { margin-left: auto; }
+  .filters-btn { height: 48px; border-radius: 24px; border-color: var(--accent); color: var(--accent); padding: 0 24px 0 16px;
+    font-weight: 520; font-variation-settings: "ROND" 100; transition: background .2s, color .2s; }
+  .filters-btn.open { background: var(--accent); color: var(--on-accent); }
+  .filter-count { background: var(--accent); color: var(--on-accent); border-radius: 10px; font-size: 12px; padding: 0 7px; line-height: 20px; }
+  .filters-btn.open .filter-count { background: var(--on-accent); color: var(--accent); }
+  .count { font-size: 14px; font-weight: 520; line-height: 20px; margin: 16px 0 8px; }
+
+  /* Filters drawer: docked beside the rail on wide screens (pushing the page over), an overlay below that. */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 25; }
+  .drawer { position: fixed; top: 0; bottom: 0; left: var(--rail-w); width: var(--drawer-w); background: var(--drawer); z-index: 26;
+    border-radius: 0 16px 16px 0; padding: 20px 24px 32px; overflow: auto; visibility: hidden;
+    transform: translateX(calc(-100% - var(--rail-w))); transition: transform .4s cubic-bezier(.25, .8, .25, 1), visibility 0s .4s; }
+  .drawer.open { transform: none; visibility: visible; transition: transform .4s cubic-bezier(.25, .8, .25, 1); }
+  @media (min-width: 1100px) {
+    body.filters-open .app { margin-left: calc(var(--rail-w) + var(--drawer-w)); }
+    .scrim { display: none; }
+  }
+  .drawer-head { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 4px; }
+  .drawer-head .icon-btn { width: 48px; height: 48px; }
+  .drawer h4 { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); margin: 28px 0 16px; }
+  .drawer h4:first-of-type { margin-top: 0; }
+  .drawer .select { width: 100%; }
+  .drawer input[type=range] { width: 100%; }
+  .drawer textarea { display: block; width: 100%; height: 156px; resize: none; background: var(--surface-2); border: 2px solid transparent;
+    border-radius: 16px; padding: 16px; outline: none; color: var(--text); }
+  .drawer textarea:focus { border-color: var(--accent); }
+  .drawer .size { margin-top: 16px; }
+  .drawer .size .select { width: 96px; }
+  .drawer .size input[type=range] { flex: 1; width: auto; }
+  .drawer hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: none; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+  .chip:hover { background: var(--hover); }
+  .chip.on { background: var(--tonal); color: var(--on-tonal); border-color: transparent; }
+  .chip .icon { font-size: 18px; }
+  .check { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .check input { width: 18px; height: 18px; }
+
+  /* Results */
+  .results.list .item { border-bottom: 1px solid var(--line); padding: 24px 24px 28px; transition: background .15s, border-color .15s; }
+  /* Hovered row: tinted, rounded, and the separators above and below it fade out. */
+  .results.list .item:hover { border-radius: 8px; border-bottom-color: transparent; }
+  .results.list .item:has(+ .item:hover) { border-bottom-color: transparent; }
+  .results.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 12px; }
+  .results.grid .item { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 24px 24px; }
+  .results.grid .item:hover, .results.list .item:hover { background: var(--hover); }
+  .results.grid .section-label { grid-column: 1 / -1; }
+  .item-head { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+  .item-name { font-size: 16px; font-weight: 500; }
+  a.item-name:hover { text-decoration: underline; }
+  .item-head .muted { font-size: 14px; }
+  .item-head .end { margin-left: auto; display: flex; gap: 4px; }
+  .item-sample { display: block; margin-top: 16px; line-height: 1.25; overflow: hidden; white-space: nowrap;
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
+  .results.grid .item-sample { white-space: normal; overflow-wrap: anywhere; height: 2.6em;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+  .item.error .item-name { color: var(--muted); word-break: break-all; font-weight: 400; }
+  .item.error .err { color: var(--warn); font-size: 13px; margin-top: 4px; }
+  .section-label { color: var(--dim); font-size: 14px; margin: 40px 0 0; }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 56px 0 96px; }
+  .emote { font-size: clamp(96px, 15vw, 210px); line-height: 1.1; white-space: nowrap; }
+  .empty-state p { font-size: 20px; line-height: 1.6; margin: 40px 0 24px; }
+  .empty-state .chips { justify-content: center; margin-bottom: 40px; }
+  .empty-state .chip { height: 40px; font-size: 16px; }
+  .empty-state .btn { height: 56px; border-radius: 28px; padding: 0 32px; font-size: 16px; }
+
+  /* Selection page */
+  .sel { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; align-items: start; }
+  .sel h1 { grid-column: 1 / -1; font-size: 56px; font-weight: 400; margin: 40px 0 24px; line-height: 1.15; }
+  .sel-actions { display: flex; justify-content: flex-end; gap: 16px; margin-bottom: 8px; }
+  .sel-panel { position: sticky; top: 104px; background: var(--surface); border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+  .sel-panel h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .sel-panel .seg { width: 100%; }
+  .sel-panel .seg > * { flex: 1; height: 48px; }
+  .sel-panel .seg > :first-child { border-radius: 24px 0 0 24px; }
+  .sel-panel .seg > :last-child { border-radius: 0 24px 24px 0; }
+  .dest { color: var(--dim); font-size: 13px; word-break: break-all; }
+  .status { font-size: 14px; color: var(--muted); }
+  .status ul { margin: 8px 0 0; padding-left: 18px; word-break: break-all; }
+  .warning { color: var(--warn); }
+
+  /* Family page */
+  .spec-bar { display: flex; align-items: center; gap: 32px; }
+  .tabs { flex: 1; display: flex; gap: 8px; height: 48px; background: var(--surface); border-radius: 9999px; }
+  .tabs a { display: inline-flex; align-items: center; gap: 4px; height: 48px; padding: 0 16px; border-radius: 48px;
+    color: var(--muted); font-size: 14px; font-weight: 460; transition: background .2s; }
+  .tabs a:hover { background: var(--hover); }
+  .tabs a.active { background: var(--tonal); color: var(--on-tonal-2); font-weight: 520; font-variation-settings: "ROND" 100; }
+  .tabs .icon { font-size: 20px; }
+  .spec-bar .get { height: 48px; border-radius: 24px; padding: 0 24px; }
+  .title-input { display: block; width: 100%; background: transparent; border: 0; border-bottom: 1px dashed transparent;
+    font-size: 57px; line-height: 64px; font-weight: 400; padding: 0 0 4px; outline: none; }
+  .title-input:hover, .title-input:focus { border-bottom-color: var(--line); }
+  .byline { color: var(--muted); margin-top: 16px; }
+  .byline b { color: var(--accent); font-weight: 400; }
+  .tags { display: flex; gap: 8px; margin: 16px 0 8px; flex-wrap: wrap; }
+  .tag { background: var(--surface-2); border-radius: 8px; padding: 6px 14px; font-size: 13px; color: var(--muted); }
+  h2 { font-size: 32px; font-weight: 400; margin: 64px 0 16px; }
+
+  .hero { font-size: 96px; line-height: 1.15; text-align: center; padding: 72px 0 56px; outline: none; overflow-wrap: anywhere; }
+  /* Type tester, after Google's: an axes panel (variable fonts) beside a block editor. */
+  .playground { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .playground.static { grid-template-columns: minmax(0, 1fr); }
+  .axes-panel { display: flex; flex-direction: column; gap: 24px; }
+  .axes-title, .axis-head { display: flex; align-items: center; gap: 4px; min-height: 48px; font-weight: 500; }
+  .axes-title { justify-content: space-between; margin-bottom: -24px; }
+  .axes-title .icon-btn { width: 48px; height: 48px; margin-right: -12px; }
+  .axes-title .icon-btn:disabled { opacity: .38; cursor: default; background: none; }
+  .axis-info { color: var(--muted); }
+  .axis-head > :last-child { margin-left: auto; }
+  .axis-row input[type=range] { display: block; width: 100%; height: 44px; }
+  .axis-menu { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 74px; height: 48px; padding-left: 6px;
+    border: 1px solid var(--line); border-radius: 24px; cursor: pointer; }
+  .axis-menu:hover { background: var(--hover); }
+  .axis-menu .icon:first-child { font-size: 20px; }
+  .axis-menu select, .ed-lh select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  /* Google's switch colours, the same in both themes. */
+  .switch { position: relative; flex: none; width: 52px; height: 32px; padding: 0; border-radius: 16px; border: 2px solid #747775; background: #e1e3e1; cursor: pointer;
+    transition: background .2s, border-color .2s; }
+  .switch .knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #747775; display: grid; place-items: center;
+    transition: left .2s cubic-bezier(.2, 0, 0, 1), background .2s; }
+  .switch .icon { font-size: 16px; color: #e1e3e1; }
+  .switch.on { background: #0b57d0; border-color: #0b57d0; }
+  .switch.on .knob { left: 22px; background: #d3e3fd; }
+  .switch.on .icon { color: #0842a0; }
+  .editor { position: relative; min-width: 0; }
+  .ed-bar { display: flex; align-items: center; flex-wrap: wrap; min-height: 56px; padding: 4px 8px; background: var(--surface-2); border-radius: 8px 8px 0 0; }
+  .ed-bar .icon-btn.on { background: none; color: var(--accent); }
+  .ed-bar .icon-btn:disabled { opacity: .38; cursor: default; background: none; }
+  .ed-bar .select select { background: none; padding: 0 40px 0 16px; }
+  .ed-kind { width: 146px; margin-right: 8px; }
+  .ed-style { width: 168px; }
+  .ed-sep { width: 1px; height: 24px; background: var(--line); }
+  .ed-step { width: 48px; height: 48px; color: var(--accent); }
+  .ed-size select { -webkit-appearance: none; appearance: none; width: 56px; height: 48px; padding: 0; border: 0; border-radius: 8px; background: none;
+    text-align: center; text-align-last: center; cursor: pointer; outline: none; }
+  .ed-size select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ed-lh { position: relative; width: 56px; height: 48px; border-radius: 8px; }
+  .ed-block { position: relative; padding: 20px 96px 20px 24px; border: solid transparent; border-width: 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  .ed-block.focused { border-color: var(--accent); }
+  .ed-text { outline: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .ed-add { position: absolute; top: 12px; right: 20px; width: 48px; height: 48px; color: var(--accent); font-size: 16px; line-height: 24px; }
+  .ed-add .icon { font-variation-settings: "FILL" 1, "GRAD" 0, "ROND" 50; }
+  .used-title { margin: 32px 0 16px 24px; font-weight: 500; color: var(--muted); }
+  .used-row { display: flex; height: 48px; padding: 0 8px; border: solid transparent; border-width: 0 4px; cursor: pointer; }
+  .used-row > div { flex: 1; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .used-row:hover > div { background: var(--hover); }
+  .used-row.focused { border-color: var(--accent); }
+  .used-row.focused > div { background: var(--surface-2); padding: 0 20px; }
+  .palette { position: absolute; z-index: 25; width: 280px; padding: 8px 8px 12px; border-radius: 8px; background: var(--surface-3);
+    box-shadow: 0 2px 6px 2px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.3); }
+  .palette-title { padding: 8px 0 8px 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
+  .palette-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 6px; }
+  .palette .dot { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--text) 20%, transparent); cursor: pointer; }
+  .palette .dot:hover, .palette .dot.on { outline: 2px solid var(--text); outline-offset: 1px; }
+  .palette-foot { display: flex; align-items: center; justify-content: space-between; }
+  .palette-foot label { position: relative; overflow: hidden; }
+  .palette-foot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .style-row { border-bottom: 1px solid var(--line); padding: 16px 4px 20px; }
+  .style-row:first-of-type { border-top: 1px solid var(--line); }
+  .style-label { color: var(--dim); font-size: 13px; }
+  .style-sample { margin-top: 6px; white-space: nowrap; overflow: hidden; line-height: 1.25;
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); }
+  details > summary { cursor: pointer; color: var(--dim); font-size: 13px; }
+  details.edit { margin-top: 8px; }
+  details.edit details { margin-top: 12px; }
+
+  /* Sizes, after Google's: an outlined style menu and an Italic box over two columns of samples. */
+  .sizes-bar { display: flex; align-items: center; gap: 16px; margin-top: 32px; }
+  .select.outlined select { width: auto; field-sizing: content; background: none; border: 1px solid var(--line); border-radius: 24px; padding: 0 40px 0 16px; }
+  .select.outlined select:hover { background: var(--hover); }
+  .select.outlined .icon { right: 12px; color: var(--text); }
+  .checkbox { display: inline-flex; align-items: center; height: 40px; gap: 10px; padding-right: 8px; font-size: 14px; line-height: 20px; color: var(--muted); cursor: pointer; }
+  .checkbox input { position: absolute; opacity: 0; pointer-events: none; }
+  .checkbox .box { display: grid; place-items: center; width: 18px; height: 18px; margin: 11px 0 11px 11px; border: 2px solid var(--line); border-radius: 2px;
+    transition: background .15s, border-color .15s, box-shadow .15s; }
+  .checkbox .box .icon { font-size: 16px; color: var(--on-accent); opacity: 0; font-variation-settings: "FILL" 0, "GRAD" 200, "ROND" 0; }
+  .checkbox:hover .box { box-shadow: 0 0 0 11px var(--hover); }
+  .checkbox input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .checkbox input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .checkbox input:checked + .box .icon { opacity: 1; }
+  .checkbox:has(input:disabled) { opacity: .38; cursor: default; }
+  .checkbox:has(input:disabled) .box { box-shadow: none; }
+  .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 24px; }
+  .size-sample { margin-bottom: 24px; }
+  .size-sample .cap { color: var(--muted); font-size: 14px; line-height: 20px; }
+  .size-sample p { margin: 0; padding-top: 8px; line-height: normal; white-space: pre-line; overflow-wrap: anywhere; }
+
+  .fields { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; margin-top: 12px; font-size: 14px; max-width: 760px; }
+  .fields label { color: var(--dim); }
+  .fields input, .fields textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 0; outline: none; }
+  .fields input:focus, .fields textarea:focus { border-color: var(--accent); }
+  .derived { color: var(--dim); font-size: 12px; margin-top: 8px; }
+  .panel { background: var(--surface); border-radius: var(--radius); padding: 20px 24px; margin-top: 24px; }
+  .panel h3 { margin: 0 0 4px; font-weight: 500; }
+  .panel .note { color: var(--dim); font-size: 13px; }
+  .embed { display: flex; gap: 8px; align-items: center; margin-top: 16px; color: var(--muted); }
+
+  /* Glyphs: Google's layout. Left half: style + Expand all, then one panel per block (72px header,
+     8-column grid of 60px cells). Right half: the hovered glyph, large and unboxed. */
+  .subset-note { color: var(--text); max-width: 612px; margin: 32px 0 40px; }
+  .subset-note a { color: var(--accent); text-decoration: underline; }
+  .glyphs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .glyph-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .accordion details { background: var(--drawer); }
+  .accordion details:first-child { border-radius: 12px 12px 0 0; }
+  .accordion details:last-child { border-radius: 0 0 12px 12px; }
+  .accordion details:only-child { border-radius: 12px; }
+  .accordion details + details { border-top: 1px solid var(--bg); }
+  .accordion summary { list-style: none; height: 72px; padding: 0 32px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+    color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 500; }
+  .accordion summary::-webkit-details-marker { display: none; }
+  .accordion summary .count-n { margin-left: auto; color: var(--dim); font-weight: 400; }
+  .accordion summary .icon { color: var(--text); transition: transform .2s; }
+  .accordion details[open] summary .icon { transform: rotate(180deg); }
+  .cells { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 0 32px 32px;
+    border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .cells div { height: 60px; display: grid; place-items: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-size: 26px; color: var(--muted); overflow: hidden; }
+  .cells div.on { background: var(--accent); color: var(--bg); }
+  .inspector { position: sticky; top: 176px; text-align: center; padding: 24px; }
+  .inspector .big { font-size: 280px; line-height: 1.2; min-height: 336px; color: var(--on-tonal); }
+  .inspector .cp { color: var(--dim); font-size: 14px; }
+
+  /* Guide cards above the font list: a scrolling row of 256×112 links. */
+  .cards { position: relative; margin: 16px 0 8px; }
+  .cards-row { display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; }
+  .cards-row::-webkit-scrollbar { display: none; }
+  .cards.more-right .cards-row { -webkit-mask-image: linear-gradient(to left, transparent, #000 72px); mask-image: linear-gradient(to left, transparent, #000 72px); }
+  .cards.more-left .cards-row { -webkit-mask-image: linear-gradient(to right, transparent, #000 72px); mask-image: linear-gradient(to right, transparent, #000 72px); }
+  .cards.more-left.more-right .cards-row { -webkit-mask-image: linear-gradient(to right, transparent, #000 72px calc(100% - 72px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 72px calc(100% - 72px), transparent); }
+  .card { flex: none; width: 256px; height: 112px; display: flex; align-items: center; gap: 8px; padding: 12px 24px; border: 2px solid transparent;
+    border-radius: 24px; background: var(--drawer); transition: background .2s; }
+  .card:hover { background: var(--hover); }
+  .card:focus-visible { outline: none; border-color: var(--accent); }
+  .card-text { flex: 1; min-width: 0; color: var(--muted); }
+  .card-title { font-size: 16px; line-height: 24px; font-weight: 500; padding-bottom: 4px; }
+  .card-desc { font-size: 12px; line-height: 16px; }
+  .shape { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
+  .shape svg { position: absolute; inset: 0; fill: var(--tonal); transition: fill .2s; }
+  .shape .icon { position: relative; color: var(--on-tonal); transition: color .2s, font-variation-settings .3s ease-out; }
+  .card:hover .shape svg { fill: var(--on-tonal-2); }
+  .card:hover .shape .icon { color: var(--tonal); }
+  .cards .scroll { position: absolute; top: 32px; width: 48px; height: 48px; border-radius: 24px; border: 0; background: var(--surface-2);
+    color: var(--muted); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .cards .scroll .icon { font-size: 20px; }
+  .cards .scroll.next { right: 0; } .cards .scroll.prev { left: 0; }
+  .cards:not(.more-right) .scroll.next, .cards:not(.more-left) .scroll.prev { display: none; }
+
+  /* Footer */
+  .foot { max-width: var(--max); margin: 72px auto 0; padding: 0 var(--pad); color: var(--muted); }
+  .foot-main { display: flex; }
+  .foot-about { flex: 0 0 464px; padding-right: 40px; }
+  .foot-about .wordmark { height: 18px; width: auto; color: var(--text); display: block; margin: 11px 0 51px; }
+  .foot-about p { margin: 0; }
+  .foot-nav { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .foot-item { display: flex; align-items: center; min-height: 88px; margin-bottom: 8px; border-radius: 8px; transition: background .15s; }
+  .foot-item:hover { background: var(--hover); }
+  .foot-thumb { flex: none; width: 40px; height: 40px; margin: 0 16px; border-radius: 50%; background: var(--surface-2); color: var(--accent);
+    display: grid; place-items: center; }
+  .foot-item b { display: block; color: var(--text); font-weight: 500; }
+  .foot-desc { display: block; padding-right: 24px; font-size: 14px; line-height: 20px; }
+  .foot-bottom { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; font-size: 14px; line-height: 20px; }
+  .foot-bottom .mark { height: 28px; width: auto; }
+
+  /* Guide and FAQ: Google's FAQ layout (big headings, sticky contents list on the right). */
+  /* Debug page: one row per font, grouped by family. */
+  .debug-bar { display: flex; align-items: center; gap: 16px; }
+  .debug-bar .pill-input { flex: 0 1 320px; }
+  .debug-count { flex: 1; color: var(--muted); }
+  .debug-intro { max-width: 760px; margin: -48px 0 40px; color: var(--muted); }
+  .debug-cols, .debug-row { display: grid; grid-template-columns: 40px 180px 220px 180px 110px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .debug-cols { padding: 0 16px 8px; font-size: 12px; line-height: 16px; color: var(--dim); }
+  .debug-family { margin-bottom: 32px; }
+  .debug-head { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .debug-head a, .debug-head > span:first-of-type { font-size: 22px; line-height: 28px; }
+  .debug-head a:hover { color: var(--accent); }
+  .debug-head > span:last-child { color: var(--dim); font-size: 14px; }
+  .debug-row { padding: 12px 16px; border-bottom: 1px solid var(--line); transition: background .15s; }
+  .debug-row:hover { background: var(--hover); }
+  .debug-family input[type=checkbox] { width: 18px; height: 18px; margin: 0 0 0 3px; }
+  .debug-sample { font-size: 28px; line-height: 36px; white-space: nowrap; overflow: hidden; }
+  .debug-input { min-width: 0; height: 40px; padding: 0 12px; background: none; border: 1px solid var(--line); border-radius: 8px; outline: none; }
+  .debug-input:focus { border-color: var(--accent); }
+  .debug-os2 { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; }
+  .debug-flag { padding: 0 8px; border-radius: 8px; background: var(--surface-2); font-size: 12px; line-height: 20px; color: var(--muted); }
+  .debug-flag.warn { background: var(--tonal); color: var(--on-tonal); }
+  .evidence { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 13px; line-height: 20px; }
+  .evidence dt { color: var(--dim); }
+  .evidence dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .evidence code, .debug-row.error > code { font-size: 12px; margin-right: 8px; overflow-wrap: anywhere; }
+  .doc-title { font-size: 57px; line-height: 64px; font-weight: 400; margin: 8px 0 80px; }
+  .doc { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 32px; align-items: start; }
+  .doc section { scroll-margin-top: 112px; padding-bottom: 80px; margin-bottom: 80px; border-bottom: 1px solid var(--line); }
+  .doc section:last-child { border-bottom: 0; margin-bottom: 0; }
+  .doc h2 { font-size: 45px; line-height: 52px; font-weight: 400; margin: 0 0 45px; }
+  .doc dl { margin: 0; }
+  .doc dt { font-size: 32px; line-height: 40px; margin: 0 0 24px; scroll-margin-top: 112px; }
+  .doc dt a { color: var(--muted); opacity: 0; transition: opacity .15s; vertical-align: -2px; margin-left: 8px; }
+  .doc dt:hover a, .doc dt a:focus-visible { opacity: 1; }
+  .doc dd { margin: 0 0 40px; }
+  .doc dd:last-child { margin-bottom: 0; }
+  .doc p { margin: 0 0 16px; }
+  .doc p:last-child { margin-bottom: 0; }
+  .doc h3 { font-size: 24px; line-height: 32px; font-weight: 400; margin: 40px 0 16px; }
+  .doc ul, .doc ol { margin: 0 0 16px; padding-left: 24px; }
+  .doc li { margin-bottom: 8px; }
+  .doc section a:not(.icon-link) { color: var(--accent); text-decoration: underline; }
+  .doc code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--surface-2); border-radius: 4px; padding: 2px 6px; }
+  .doc pre { background: var(--drawer); border-radius: 12px; padding: 16px 24px; margin: 0 0 16px; overflow-x: auto; }
+  .doc pre code { background: none; padding: 0; }
+  .doc b { font-weight: 520; color: var(--text); }
+  .toc { position: sticky; top: 120px; border-left: 1px solid var(--line); }
+  .toc a { display: block; padding: 4px 0 4px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--text); }
+  .toc a:hover { color: var(--accent); }
+  .toc a.active { color: var(--accent); border-left-color: var(--accent); }
+  .hero-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 40px; min-height: 304px; padding: 40px;
+    border-radius: 32px; background: linear-gradient(110deg, var(--tonal), color-mix(in srgb, var(--tonal) 45%, var(--surface-2))); color: var(--text); }
+  .hero-banner h1 { font-size: 57px; line-height: 64px; font-weight: 400; margin: 0 0 40px; }
+  .hero-banner p { max-width: 527px; margin: 0; }
+  .hero-banner .art { margin-left: auto; position: relative; font-size: 200px; line-height: 1; font-weight: 520; color: var(--on-tonal-2);
+    font-variation-settings: "opsz" 144, "ROND" 100; padding: 0 24px; }
+  .hero-banner .art::before, .hero-banner .art::after { content: ""; position: absolute; left: 0; right: 0; border-top: 2px solid color-mix(in srgb, var(--text) 30%, transparent); }
+  .hero-banner .art::before { top: 18%; border-top-style: dashed; } .hero-banner .art::after { top: 86%; }
+  .browse { display: flex; align-items: center; justify-content: space-between; margin: 64px 0 24px; }
+  .browse h2 { font-size: 45px; line-height: 52px; font-weight: 400; margin: 0; }
+  .topics { display: flex; gap: 32px; overflow-x: auto; margin-bottom: 120px; scrollbar-width: none; }
+  .topic { flex: none; width: 172px; height: 234px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 16px 16px 20px; border: 1px solid var(--line); border-radius: 16px; transition: background .2s; }
+  .topic:hover { background: var(--hover); }
+  .topic .icon { font-size: 128px; color: var(--accent); margin-top: 8px; font-variation-settings: "FILL" 0, "GRAD" -50, "ROND" 50; }
+  .topic span:last-child { font-size: 22px; line-height: 28px; text-align: center; }
+  .step { display: flex; gap: 16px; }
+  .step-n { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--tonal); color: var(--on-tonal); display: grid; place-items: center;
+    font-size: 14px; font-weight: 520; }
+
+  @media (max-width: 900px) {
+    .doc { grid-template-columns: 1fr; } .toc { display: none; } .hero-banner .art { display: none; }
+    .playground, .glyphs-grid, .sizes, .sel { grid-template-columns: 1fr; }
+    .debug-cols { display: none; } .debug-row { grid-template-columns: 40px 1fr 1fr; } .debug-sample, .evidence { grid-column: 2 / -1; }
+    .foot-main { flex-direction: column; } .foot-about { flex: none; } .foot-nav { grid-template-columns: 1fr; }
+    .hero { font-size: 56px; } .title-input { font-size: 40px; } .sel h1 { font-size: 40px; }
+    :root { --pad: 24px; }
+    .logo { width: auto; } .logo .wordmark { display: none; }
+    .tabs a span:not(.icon) { display: none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>msyf</h1>
-    <div class="dest" id="dest"></div>
-  </div>
-  <div class="actions">
-    <div class="format" role="radiogroup" aria-label="Format">
-      <label title="Native .ttf / .otf"><input type="radio" name="format" value="desktop" checked>Desktop</label>
-      <label title="WOFF2"><input type="radio" name="format" value="web">Web</label>
+<nav class="rail" aria-label="Sections">
+  <a href="#" id="rail-fonts"><span class="pill"><span class="icon">font_download</span></span>Fonts</a>
+  <a href="#selection" id="rail-bag"><span class="pill"><span class="icon">shopping_bag</span></span>Selection</a>
+  <a href="#guide" id="rail-guide"><span class="pill"><span class="icon">menu_book</span></span>Guide</a>
+  <a href="#faq" id="rail-faq"><span class="pill"><span class="icon">help</span></span>FAQ</a>
+  <a href="#debug" id="rail-debug"><span class="pill"><span class="icon">bug_report</span></span>Debug</a>
+  <button class="icon-btn theme" id="theme"></button>
+</nav>
+<div class="app">
+  <header class="top"><div class="top-inner">
+    <div class="top-row">
+      <a class="logo" id="topbar-logo" href="#" aria-label="Noodle Fonts"><svg class="mark mark-dark" viewBox="0 0 1054 788" aria-hidden="true"><g fill="currentColor" transform="translate(-4555.119595,-5143.773954) matrix(6.441231,0,0,-6.441231,-30518.15119,41204.493678) translate(0.094488,0.535433)"><path d="M5601.057,5500.558C5602.6,5524.945 5591.263,5523.385 5590.445,5528.486C5590.012,5531.181 5620.17,5546.043 5603.631,5579.568C5601.722,5583.437 5591.516,5596.249 5575.492,5597.417C5570.067,5597.813 5527.768,5598.359 5524.647,5597.123C5517.829,5594.421 5525.821,5566.44 5519.152,5578.229C5508.421,5597.199 5505.509,5597.481 5503.523,5597.674C5501.798,5597.841 5452.483,5597.855 5451.477,5597.667C5440.751,5595.668 5449.057,5587.583 5466.008,5562.169C5470.523,5555.399 5519.881,5481.397 5522.829,5477.798C5524.563,5475.68 5525.076,5475.714 5566.5,5475.776C5569.466,5475.781 5584.921,5473.783 5596.355,5488.611C5600.256,5493.67 5599.091,5494.139 5601.057,5500.558ZM5536.033,5564.528C5535.152,5546.416 5542.509,5537.851 5553.261,5530.191C5556.325,5528.009 5544.076,5522.571 5542.986,5508.448C5541.582,5490.237 5553.408,5485.522 5547.484,5485.657C5543.489,5485.749 5543.57,5485.772 5539.5,5485.779C5534.034,5485.789 5531.556,5484.065 5531.515,5489.5C5531.457,5497.18 5530.867,5574.745 5531.523,5585.498C5531.587,5586.559 5531.714,5588.635 5544.593,5587.881C5550.552,5587.532 5537.88,5583.894 5536.033,5564.528ZM5520.763,5497.879C5515.95,5504.567 5517.292,5505.349 5463.574,5583.549C5462.077,5585.728 5460.294,5586.039 5462.433,5587.612C5462.563,5587.707 5499.906,5588.31 5501.283,5587.225C5501.942,5586.706 5521.534,5557.04 5521.72,5555.535C5522.07,5552.698 5521.435,5505.645 5522.065,5499.557C5522.085,5499.368 5522.312,5497.175 5521.5,5497.246C5521.178,5497.274 5521.086,5497.85 5520.763,5497.879ZM5577.046,5556.5C5577.046,5585.499 5576.099,5587.29 5578.51,5586.935C5593.236,5584.77 5607.825,5560.606 5591.142,5542.808C5588.588,5540.084 5581.581,5535.738 5578.494,5535.644C5576.559,5535.585 5577.046,5538.877 5577.046,5556.5ZM5577.046,5516.5C5577.444,5521.437 5575.757,5524.907 5580.337,5523.045C5591.896,5518.347 5598.621,5496.22 5579.573,5487.314C5576.445,5485.852 5577.047,5488.774 5577.046,5516.5ZM5553.069,5501.422C5552.909,5503.389 5551.719,5518.029 5564.588,5523.237C5564.789,5523.318 5566.973,5524.202 5567.182,5522.428C5567.187,5522.385 5567.294,5487.887 5567.154,5487.628C5565.632,5484.826 5559.567,5490.57 5559.056,5491.054C5554.179,5495.672 5554.065,5497.773 5553.069,5501.422ZM5546.041,5557.443C5545.84,5560.137 5544.38,5579.67 5563.573,5586.303C5568.498,5588.005 5567.226,5584.724 5567.213,5579.5C5567.107,5537.423 5567.931,5535.48 5565.516,5535.655C5559.43,5536.096 5553.003,5543.239 5552.155,5544.181C5546.732,5550.209 5546.787,5554.208 5546.041,5557.443Z"/><path d="M5445.065,5498.464C5449.357,5467.388 5492.935,5470.665 5496.116,5497.56C5500.531,5534.887 5443.296,5539.785 5445.065,5498.464ZM5455.07,5498.422C5451.809,5527.944 5495.933,5520.669 5484.737,5494.387C5480.398,5484.198 5459.948,5480.547 5455.07,5498.422Z"/></g></svg><svg class="mark mark-light" viewBox="0 0 1009 775" aria-hidden="true"><g transform="matrix(1,0,0,1,-4908.676069,-5887.5718)"><g transform="matrix(1,0,0,1,-0.094488,-0.535433)"><g transform="matrix(1.469727,0,0,1.469727,4645.094488,5727.535433)"><path d="M510.267,235.534C510.899,252.278 509.93,616.849 510.761,635.257C509.285,634.118 509.091,634.352 508.215,632.726C507.094,630.645 464.6,563.401 461.939,559.222C456.145,550.124 407.941,474.419 389.974,445.202C376.394,423.119 319.403,333.204 318.84,332.289C308.388,315.28 179.317,111.54 179.405,110.479C179.478,109.595 184.087,109.653 184.5,109.659C306.042,111.186 305.994,108.22 427.501,109.659C432.579,109.719 431.527,112.027 457.951,153.202C462.166,159.77 508.008,231.203 510.267,235.534Z" style="fill:rgb(249,186,0);"/><path d="M699.509,109.883C693.925,110.581 693.956,109.983 693.481,110.067C693.019,110.148 692.873,110.828 692.445,111.02C689.519,112.328 652.222,116.506 618.484,146.482C522.616,231.663 569.046,394.617 706.483,406.712C706.438,406.741 705.636,408.324 703.521,408.597C691.554,410.14 690.921,408.101 666.613,418.73C614.408,441.556 581.44,517.06 616.997,578.228C620.659,584.527 642.617,622.299 689.544,633.286C689.856,633.359 689.795,633.21 693.5,633.935C695.396,634.306 695.411,635.797 695.494,635.879C684.911,635.925 684.981,635.93 682.502,635.929C514.124,635.844 513.969,636.488 510.761,635.257C509.93,616.849 510.899,252.278 510.267,235.534C510.883,230.037 510.405,138.115 510.554,112.501C510.574,108.994 511.963,109.691 515.5,109.68C530.221,109.634 661.067,109.224 699.509,109.883Z" style="fill:rgb(21,119,233);"/><path d="M717.486,109.65C836.338,111.327 893.552,233.936 852.11,320.318C811.798,404.345 731.926,406.168 723.508,407.331C721.132,407.273 718.756,407.216 716.379,407.159C716.431,403.336 716.413,403.34 716.413,251.5C716.413,112.056 716.279,111.903 717.486,109.65Z" style="fill:rgb(69,167,80);"/><path d="M699.509,109.883C712.246,109.532 712.139,109.596 717.486,109.65C716.279,111.903 716.413,112.056 716.413,251.5C716.413,403.34 716.431,403.336 716.379,407.159C713.08,407.01 709.781,406.861 706.483,406.712C569.046,394.617 522.616,231.663 618.484,146.482C652.222,116.506 689.519,112.328 692.445,111.02C692.873,110.828 693.019,110.148 693.481,110.067C693.956,109.983 693.925,110.581 699.509,109.883Z" style="fill:rgb(31,100,43);"/><path d="M298.507,635.898C284.674,635.851 247.958,637.888 213.829,599.223C169.732,549.266 187.992,456.967 263.437,434.309C335.101,412.787 413.632,475.265 392.403,560.476C390.23,569.202 370.451,631.229 298.507,635.898Z" style="fill:rgb(227,66,48);"/><path d="M716.379,407.159C718.756,407.216 721.132,407.273 723.508,407.331L725.502,407.412C727.508,407.734 729.514,408.057 731.52,408.379C735.279,408.85 756.38,411.491 776.268,423.88C847.61,468.324 845.195,563.527 791.874,607.947C762.106,632.745 737.677,635.634 715.479,636.007C716.063,634.658 716.596,634.867 716.591,631.5C716.393,496.103 716.795,421.258 716.379,407.159Z" style="fill:rgb(22,119,233);"/><path d="M706.483,406.712C709.781,406.861 713.08,407.01 716.379,407.159C716.795,421.258 716.393,496.103 716.591,631.5C716.596,634.867 716.063,634.658 715.479,636.007C705.419,635.88 705.513,635.902 695.494,635.879C695.411,635.797 695.396,634.306 693.5,633.935C689.795,633.21 689.856,633.359 689.544,633.286C642.617,622.299 620.659,584.527 616.997,578.228C581.44,517.06 614.408,441.556 666.613,418.73C690.921,408.101 691.554,410.14 703.521,408.597C705.636,408.324 706.438,406.741 706.483,406.712Z" style="fill:rgb(18,80,168);"/></g></g></g></svg><svg class="wordmark" viewBox="0 0 1387 197" aria-hidden="true" fill="currentColor"><g transform="matrix(1,0,0,1,-4937.77543,-5431.351693)"><g transform="matrix(1,0,0,1,-0.094488,-0.535433)"><g transform="matrix(1.443359,0,0,1.443359,4859.094488,5385.579795)"><path d="M696.939,108.5C696.923,109.483 698.07,113.918 694.526,113.984C668.601,114.462 648.756,112.855 648.001,115.31C647.338,117.47 648.573,164.019 647.294,165.298C646.686,165.905 633.081,166.822 632.432,164.521C632.304,164.067 632.319,164.06 632.319,54.5C632.319,51.333 631.371,45.196 634.466,45.129C634.761,45.122 695.952,45.113 699.504,45.126C700.918,45.131 702.455,44.979 702.485,47.501C702.561,54.017 703.171,59.801 700.56,59.918C693.832,60.221 649.518,59.408 648.44,60.432C647.587,61.242 647.195,98.173 648.634,99.281C650.136,100.439 695.771,98.488 696.659,100.4C697.457,102.116 696.921,102.133 696.939,108.5Z"/><path d="M879.897,112.485C880.113,165.016 879.677,165.083 879.371,165.359C878.833,165.844 865.146,166.858 864.499,164.5C863.207,159.792 866.977,112.063 861.703,103.381C853.558,89.974 827.054,89.909 822.554,116.509C821.597,122.161 823.362,163.982 821.506,165.509C821.195,165.764 807.79,166.725 807.101,164.668C806.529,162.958 806.88,91.843 806.911,85.511C806.921,83.438 807.814,83.123 809.49,83.114C815.743,83.078 821.767,82.147 821.83,85.482C821.906,89.505 820.202,97.248 824.646,91.629C837.179,75.781 873.799,73.706 879.088,105.563C879.727,109.407 879.879,112.33 879.897,112.485Z"/><path d="M974.568,80.983C979.416,80.415 989.786,78.519 1003.252,86.896C1007.308,89.42 1015.482,98.517 1012.351,100.262C1001.152,106.502 999.429,104.208 998.76,103.317C987.453,88.257 969.938,95.713 966.888,99.821C956.508,113.803 986.744,115.531 999.649,121.161C1026.053,132.681 1019.535,172.62 974.449,167.893C959.624,166.338 942.972,146.66 948.725,143.958C960.21,138.563 960.823,139.685 961.324,140.6C974.456,164.61 996.577,152.465 998.694,146.575C1003.414,133.438 976.557,129.645 976.472,129.625C933.616,119.559 952.886,92.149 955.612,89.619C963.828,81.993 973.298,81.281 974.568,80.983Z"/><path d="M489.786,146.5C489.786,161.697 490.55,165.763 487.527,165.828C471.27,166.181 470.844,165.825 470.478,164.506C470.416,164.283 470.033,38.455 470.683,37.608C471.502,36.541 471.75,36.407 487.485,36.802C490.255,36.872 489.786,38.418 489.786,74.5L489.786,146.5Z"/><path d="M931.526,166.953C929.29,167.021 915.636,169.119 907.632,157.417C900.4,146.844 905.055,112.251 903.783,99.47C903.715,98.79 903.602,97.444 901.506,97.404C898.09,97.34 889.536,98.337 889.438,95.507C889.085,85.284 889.447,83.176 891.457,83.121C900.917,82.857 903.769,85.616 903.797,80.506C903.884,64.473 903.017,58.05 905.546,57.87C918.951,56.914 919.071,58.45 919.156,59.544C919.567,64.813 918.111,82.141 920.318,82.907C922.981,83.832 938.186,81.65 939.233,84.557C939.31,84.771 939.419,95.581 939.124,96.349C937.998,99.279 919.324,94.904 919.195,99.468C917.871,146.282 919.609,147.617 922.829,150.09C929.945,155.557 935.861,149.801 937.042,152.719C941.872,164.646 940.53,165.287 939.517,165.546C934.723,166.77 933.853,166.737 931.526,166.953Z"/><g transform="matrix(0.692828,0,0,0.692828,-3366.451962,-3730.910302)"><path d="M5582.229,5560.379C5586.456,5494.622 5669.751,5474.247 5696.793,5546.004C5698.575,5550.735 5695.781,5549.901 5691.141,5551.857C5622.529,5580.789 5622.216,5579.973 5616.317,5582.636C5610.148,5585.42 5623.618,5604.033 5644.898,5603.088C5672.096,5601.881 5669.779,5582.12 5679.22,5588.349C5695.438,5599.049 5696.747,5599.722 5695.245,5602.162C5675.367,5634.448 5610.58,5641.154 5588.301,5593.769C5580.493,5577.162 5582.264,5563.596 5582.229,5560.379ZM5620.56,5557.933C5629.839,5554.095 5629.684,5554.004 5639.066,5550.138C5657.59,5542.506 5664.849,5540.668 5664.076,5537.191C5660.96,5523.163 5612.849,5516.624 5608.85,5558.97C5608.376,5563.983 5614.219,5560.579 5620.56,5557.933Z"/></g><g transform="matrix(0.692828,0,0,0.692828,-3366.451962,-3730.910302)"><path d="M5933.683,5501.944C5937.537,5501.485 5962.972,5498.454 5980.855,5513.243C6026.62,5551.093 6001.716,5620.142 5956.742,5627.203C5898.876,5636.287 5876.106,5584.324 5884.095,5550.2C5894.224,5506.94 5929.377,5502.971 5933.683,5501.944ZM5949.552,5522.218C5891.538,5519.398 5893.522,5596.826 5934.961,5606.849C5985.142,5618.987 6004.842,5534.269 5949.552,5522.218Z"/></g><g transform="matrix(0.399064,0,0,0.399064,-1816.52776,-2140.75147)"><path d="M5105.459,5785.284C5074.329,5785.284 5048.583,5774.97 5028.221,5754.34C5007.859,5733.711 4997.678,5707.763 4997.678,5676.496C4997.678,5644.703 5007.858,5618.655 5028.219,5598.352C5048.58,5578.049 5074.329,5567.898 5105.465,5567.898C5136.462,5567.898 5162.174,5578.148 5182.603,5598.648C5203.032,5619.148 5213.246,5645.097 5213.246,5676.493C5213.246,5707.762 5203.097,5733.711 5182.798,5754.34C5162.499,5774.97 5136.72,5785.284 5105.459,5785.284ZM5105.462,5745.944C5123.425,5745.944 5138.468,5739.454 5150.589,5726.473C5162.711,5713.493 5168.772,5696.817 5168.772,5676.446C5168.772,5655.723 5162.629,5639.009 5150.345,5626.303C5138.06,5613.597 5123.099,5607.244 5105.462,5607.244C5087.498,5607.244 5072.457,5613.622 5060.339,5626.376C5048.221,5639.131 5042.161,5655.822 5042.161,5676.449C5042.161,5696.839 5048.197,5713.519 5060.269,5726.489C5072.34,5739.459 5087.405,5745.944 5105.462,5745.944Z" style="fill-rule:nonzero;"/></g><g transform="matrix(0.399064,0,0,0.399064,-1816.52776,-2140.75147)"><path d="M5347.218,5785.284C5316.088,5785.284 5290.342,5774.97 5269.98,5754.34C5249.618,5733.711 5239.437,5707.763 5239.437,5676.496C5239.437,5644.703 5249.618,5618.655 5269.979,5598.352C5290.34,5578.049 5316.088,5567.898 5347.224,5567.898C5378.221,5567.898 5403.934,5578.148 5424.362,5598.648C5444.791,5619.148 5455.005,5645.097 5455.005,5676.493C5455.005,5707.762 5444.856,5733.711 5424.557,5754.34C5404.259,5774.97 5378.479,5785.284 5347.218,5785.284ZM5347.221,5745.944C5365.185,5745.944 5380.227,5739.454 5392.349,5726.473C5404.47,5713.493 5410.531,5696.817 5410.531,5676.446C5410.531,5655.723 5404.389,5639.009 5392.104,5626.303C5379.819,5613.597 5364.858,5607.244 5347.221,5607.244C5329.258,5607.244 5314.217,5613.622 5302.098,5626.376C5289.98,5639.131 5283.921,5655.822 5283.921,5676.449C5283.921,5696.839 5289.957,5713.519 5302.028,5726.489C5314.1,5739.459 5329.164,5745.944 5347.221,5745.944Z" style="fill-rule:nonzero;"/></g><g transform="matrix(0.399064,0,0,0.399064,-1816.52776,-2140.75147)"><path d="M5577.628,5785.281C5549.781,5785.281 5526.747,5775.205 5508.527,5755.052C5490.307,5734.898 5481.197,5708.778 5481.197,5676.689C5481.197,5644.894 5490.473,5618.846 5509.025,5598.545C5527.577,5578.245 5550.817,5568.094 5578.747,5568.094C5592.864,5568.094 5605.854,5571.226 5617.718,5577.49C5629.582,5583.754 5638.443,5591.953 5644.303,5602.085L5645.635,5602.157L5645.635,5456.137L5690.514,5456.137L5690.514,5778.737L5647.244,5778.737L5647.244,5742.884L5652.116,5750.856L5646.093,5750.853C5639.703,5761.265 5630.352,5769.605 5618.039,5775.876C5605.726,5782.146 5592.256,5785.281 5577.628,5785.281ZM5586.273,5746.365C5603.38,5746.365 5617.783,5739.811 5629.483,5726.703C5641.182,5713.595 5647.032,5696.858 5647.032,5676.493C5647.032,5656.036 5641.148,5639.409 5629.38,5626.612C5617.612,5613.814 5603.244,5607.416 5586.277,5607.416C5569.29,5607.416 5554.916,5613.81 5543.153,5626.599C5531.39,5639.388 5525.509,5656.086 5525.509,5676.692C5525.509,5696.978 5531.36,5713.662 5543.064,5726.743C5554.768,5739.824 5569.171,5746.365 5586.273,5746.365Z" style="fill-rule:nonzero;"/></g><g transform="matrix(0.471314,0,0,0.471314,-2309.242033,-2556.791167)"><path d="M5017.946,5776.172L5017.946,5495.45L5064.595,5495.45L5195.216,5701.62C5195.686,5702.362 5196.504,5702.812 5197.383,5702.812L5198.562,5702.812C5199.253,5702.812 5199.916,5702.533 5200.399,5702.037C5200.882,5701.541 5201.144,5700.871 5201.125,5700.18L5199.754,5648.004L5199.754,5495.45L5239.342,5495.45L5239.342,5776.173L5199.667,5776.172L5062.064,5560.679C5061.593,5559.941 5060.778,5559.494 5059.902,5559.494L5058.527,5559.494C5057.833,5559.494 5057.169,5559.775 5056.686,5560.273C5056.203,5560.771 5055.942,5561.443 5055.963,5562.136L5057.534,5614.095L5057.534,5776.172L5017.946,5776.172Z" style="fill-rule:nonzero;"/></g></g></g></g></svg></a>
+      <label class="search"><span class="icon">search</span><input id="search" type="search" placeholder="Search fonts" aria-label="Search fonts"></label>
+      <a class="bag icon-btn" id="top-bag" href="#selection" title="Selection"><span class="icon">shopping_bag</span><span class="badge" id="badge" hidden></span></a>
     </div>
-    <button id="cancel">Cancel</button>
-    <button id="save">Save</button>
-  </div>
-</header>
-<main id="fonts"></main>
-<div id="status"></div>
+    <div class="subbar" id="subbar"></div>
+  </div></header>
+  <main id="main"></main>
+  <footer class="foot">
+    <div class="foot-main">
+      <div class="foot-about" id="foot-about">
+        <p>Noodle Fonts captures the fonts a website uses, lets you preview them and fix their names and
+        metadata, and saves them for your desktop or the web. Everything runs on your own machine.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Resources">
+        <a class="foot-item" href="https://github.com/fonttools/fonttools" target="_blank" rel="noopener"><span class="foot-thumb"><span class="icon">code</span></span>
+          <span><b>fontTools</b><span class="foot-desc">The Python library that reads and rewrites the fonts</span></span></a>
+        <a class="foot-item" href="https://learn.microsoft.com/en-us/typography/opentype/spec/" target="_blank" rel="noopener"><span class="foot-thumb"><span class="icon">menu_book</span></span>
+          <span><b>OpenType specification</b><span class="foot-desc">The reference behind every table that gets edited</span></span></a>
+        <a class="foot-item" href="https://playwright.dev" target="_blank" rel="noopener"><span class="foot-thumb"><span class="icon">language</span></span>
+          <span><b>Playwright</b><span class="foot-desc">The browser automation that loads a site and collects its fonts</span></span></a>
+        <a class="foot-item" href="https://www.w3.org/TR/WOFF2/" target="_blank" rel="noopener"><span class="foot-thumb"><span class="icon">download</span></span>
+          <span><b>WOFF2</b><span class="foot-desc">The compressed web font format used for Web saves</span></span></a>
+      </nav>
+    </div>
+    <div class="foot-bottom" id="foot-bottom">
+      <span>Fonts belong to their designers. Check each license before you use one.</span>
+    </div>
+  </footer>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Filters"></aside>
 <script>
-const SAMPLE = "The quick brown fox jumps over the lazy dog 0123456789";
 const $ = (id) => document.getElementById(id);
-let state = null;
-const selected = new Set();  // ids of fonts to keep; every font starts on
-const edits = {};  // id -> () => {field: value} of changed fields
+const SAMPLE = "Everyone has the right to freedom of thought, conscience and religion; this right includes freedom to change his religion or belief, and freedom, either alone or in community with others and in public or private, to manifest his religion or belief in teaching, practice, worship and observance.";
+// Faces for the empty states; one is picked at random each time, like Google's.
+const EMOTES = ["(>_<)", "\\(o_o)/", "(·.·)", "\\(^Д^)/", "(≥o≤)", "(;-;)", "(o^^)o", "(˚Δ˚)b", "(='X'=)", "(^-^*)", "(^_^)b"];
+const emote = () => EMOTES[Math.floor(Math.random() * EMOTES.length)];
+const HERO = "Whereas recognition of the inherent dignity";
+const TESTER = [
+  "Type is a beautiful group of letters, not a group of beautiful letters.",
+  "A typeface carries tone before the reader has parsed a single word; the same sentence can whisper or shout depending on the letters it is set in.",
+  "Pack my box with five dozen liquor jugs. The five boxing wizards jump quickly. 0123456789",
+];
+const SIZES = [[48, 36, 32], [21, 16]];
+// Articles of the Universal Declaration of Human Rights, as on Google's specimens.
+const SIZE_TEXT = {
+  48: "Whereas a common understanding of these rights and freedoms is",
+  36: "No one shall be held in slavery or servitude; slavery and the slave trade shall be prohibited in all their forms.",
+  32: "Everyone has the right to an effective remedy by the competent national tribunals for acts violating the fundamental rights granted him by the constitution or by law.",
+  21: "No one shall be subjected to arbitrary arrest, detention or exile.\nEveryone is entitled in full equality to a fair and public hearing by an independent and impartial tribunal, in the determination of his rights and obligations and of any criminal charge against him.\nNo one shall be subjected to arbitrary interference with his privacy, family, home or correspondence, nor to attacks upon his honour and reputation. Everyone has the right to the protection of the law against such interference or attacks.",
+  16: "Everyone has the right to freedom of thought, conscience and religion; this right includes freedom to change his religion or belief, and freedom, either alone or in community with others and in public or private, to manifest his religion or belief in teaching, practice, worship and observance.\nEveryone has the right to freedom of opinion and expression; this right includes freedom to hold opinions without interference and to seek, receive and impart information and ideas through any media and regardless of frontiers.\nEveryone has the right to rest and leisure, including reasonable limitation of working hours and periodic holidays with pay.",
+};
+// Guide cards above the font list: external references for what the editor touches.
+const GUIDES = [
+  ["Variable fonts", "How axes like weight and width work", "linear_scale", "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts/Variable_fonts_guide"],
+  ["Desktop or web", "TTF, OTF and WOFF2 explained", "download", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Text_styling/Web_fonts"],
+  ["Font names", "What each name record is for", "custom_typography", "https://learn.microsoft.com/en-us/typography/opentype/spec/name"],
+  ["Embedding", "What the fsType permissions mean", "info", "https://learn.microsoft.com/en-us/typography/opentype/spec/os2#fstype"],
+  ["Open Font License", "What the OFL lets you do", "article", "https://openfontlicense.org/ofl-faq/"],
+];
+// Google's soft four-lobed "cookie" shape behind each card icon (40×40).
+const COOKIE = "M.41 12.649C-1.78 5.166 5.166-1.781 12.65.41l4.579 1.342c1.81.53 3.734.53 5.544 0L27.352.41C34.833-1.78 41.781 5.166 39.59 12.65l-1.342 4.579a9.864 9.864 0 0 0 0 5.544l1.342 4.58c2.191 7.482-4.756 14.43-12.239 12.238l-4.578-1.342a9.864 9.864 0 0 0-5.546 0L12.65 39.59C5.166 41.78-1.781 34.834.41 27.35l1.342-4.578c.53-1.81.53-3.735 0-5.546L.41 12.65Z";
+const WEIGHTS = { 100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black" };
 
-// Editable fields. Name fields drive derived names; others map 1:1 to `save` edits.
 const NAME_OVERRIDES = [
   ["full", "Full name"],
   ["postscript", "PostScript name"],
@@ -90,9 +578,116 @@ const META_FIELDS = [
   ["copyright", "Copyright", { multiline: true }],
 ];
 const LICENSE_FIELDS = [
-  ["license", "License", { multiline: true }],
+  ["license", "License", { multiline: true, rows: 6 }],
   ["license_url", "License URL"],
 ];
+
+let families = [];         // one model per family, see buildFamilies
+const errors = [];         // unreadable fonts
+const raw = new Set();     // ids of unreadable fonts in the bag (saved as their original bytes)
+const ui = { text: "", size: 40, view: "list", query: "", format: "desktop", dest: "", done: null, filtersOpen: false };
+const filters = { tech: "", block: "", minStyles: 1, icons: true, unreadable: true };
+let refreshers = [];       // redraw name-dependent bits of the open family page
+
+// ---------- DOM helpers ----------
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") Object.assign(el.style, v);
+    else if (k.startsWith("data-") || k.startsWith("aria-")) el.setAttribute(k, v);
+    else el[k] = v;
+  }
+  el.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  if (tag === "input" && el.type === "range") fill(el);
+  return el;
+}
+
+// Sliders paint their filled part from --p; call after setting `value` from code.
+function fill(range) {
+  const min = Number(range.min || 0), max = Number(range.max || 100);
+  range.style.setProperty("--p", max > min ? (range.value - min) / (max - min) : 0);
+}
+document.addEventListener("input", (e) => { if (e.target.type === "range") fill(e.target); });
+const icon = (name) => h("span", { className: "icon", "aria-hidden": "true", textContent: name });
+// A native <select> drawn as a filled box with a drop-down arrow.
+const selectBox = (select) => h("div", { className: "select" }, select, icon("arrow_drop_down"));
+
+// ---------- model ----------
+const familyOf = (font) => font.names.typographic_family || font.names.family || "";
+const styleOf = (font) => font.names.typographic_subfamily || font.names.style || "Regular";
+const current = (fam) => fam.fonts[fam.selected];
+const nameOf = (fam) => fam.family || fam.family0;
+const isVariable = (fam) => fam.fonts[0].axes.length > 0;
+const hex = (cp) => "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+
+function buildFamilies(fonts) {
+  const groups = new Map();
+  for (const font of fonts) {
+    if (font.error) { errors.push(font); continue; }
+    const key = familyOf(font) ? `family:${familyOf(font)}` : `id:${font.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(font);
+  }
+  families = [...groups.values()].map((list) => makeFamily(list));
+}
+
+// A family model over `list`. `styles` carries style-name edits from an earlier model
+// when fonts move between families (see moveFonts).
+function makeFamily(list, styles = {}) {
+  const fonts = [...list].sort((a, b) =>
+    (a.weight ?? 400) - (b.weight ?? 400) || Number(a.italic) - Number(b.italic));
+  const first = fonts[0];
+  const shared = {};
+  for (const [key] of [...META_FIELDS, ...LICENSE_FIELDS]) shared[key] = first.metadata[key] ?? "";
+  const regular = fonts.findIndex((f) => (f.weight ?? 400) === 400 && !f.italic);
+  const fsTypes = fonts.map((f) => f.metadata.fs_type);
+  return {
+    fonts,
+    family0: familyOf(first) || first.id,
+    family: familyOf(first) || first.id,
+    inBag: false,
+    selected: Math.max(regular, 0),
+    shared, sharedInitial: { ...shared },
+    installable: fsTypes.every((t) => t === 0),
+    installableLocked: fsTypes.every((t) => t == null || t === 0),
+    axisValues: Object.fromEntries(fonts.flatMap((f) => f.axes).map((a) => [a.tag, a.default])),
+    openBlocks: null,        // Unicode blocks open on the Glyphs tab; null until first shown
+    glyph: null,
+    styles: Object.fromEntries(fonts.map((f) => [f.id, styles[f.id] ?? {
+      style0: styleOf(f), style: styleOf(f),
+      overrides: Object.fromEntries(NAME_OVERRIDES.map(([k]) => [k, ""])),
+    }])),
+  };
+}
+
+// Move `fonts` into the family named `name` (an existing one, or a new one). Families
+// left empty disappear; the others are rebuilt, keeping their name, bag and metadata edits.
+function moveFonts(fonts, name) {
+  name = name.trim();
+  if (!name || !fonts.length) return;
+  const ids = new Set(fonts.map((f) => f.id));
+  const styles = Object.assign({}, ...families.map((f) => f.styles));
+  const keep = (old, fam) => Object.assign(fam, {
+    family0: old.family0, family: old.family, inBag: old.inBag, shared: old.shared, sharedInitial: old.sharedInitial });
+  const target = families.find((f) => nameOf(f) === name);
+  const firstHome = families.find((f) => f.fonts.some((x) => ids.has(x.id)));
+  const out = [];
+  for (const fam of families) {
+    if (fam === target) {
+      out.push(keep(fam, makeFamily([...fam.fonts.filter((f) => !ids.has(f.id)), ...fonts], styles)));
+      continue;
+    }
+    if (!target && fam === firstHome) {
+      out.push(Object.assign(makeFamily(fonts, styles), { family0: name, family: name }));
+    }
+    const rest = fam.fonts.filter((f) => !ids.has(f.id));
+    if (rest.length === fam.fonts.length) out.push(fam);
+    else if (rest.length) out.push(keep(fam, makeFamily(rest, styles)));
+  }
+  families = out;
+}
 
 function derive(family, style) {
   return {
@@ -103,378 +698,1225 @@ function derive(family, style) {
   };
 }
 
-function fieldGrid(rows) {
-  const grid = document.createElement("div");
-  grid.className = "fields";
+// Names the saved font will carry, as `final_names` computes them in Python.
+function previewNames(fam, font) {
+  const s = fam.styles[font.id];
+  const family = nameOf(fam);
+  const style = s.style || s.style0;
+  const derived = derive(family, style);
+  // Saving re-derives names only after a Family/Style edit; until then the
+  // font keeps its own records, so preview those.
+  const renamed = family !== (familyOf(font) || font.id) || style !== s.style0;
+  const d = renamed ? derived : Object.fromEntries(
+    Object.entries(derived).map(([k, v]) => [k, font.names[k] || v]));
+  return { ...d, full: s.overrides.full || d.full, postscript: s.overrides.postscript || d.postscript };
+}
+
+function editsFor(fam, font) {
+  const s = fam.styles[font.id];
+  const out = {};
+  if (nameOf(fam) !== (familyOf(font) || font.id)) out.family = nameOf(fam);
+  if (s.style && s.style !== s.style0) out.style = s.style;
+  for (const [key, value] of Object.entries(s.overrides)) if (value) out[key] = value;
+  // Shared fields apply to every style, but only when changed, so differing values survive.
+  for (const [key, value] of Object.entries(fam.shared)) if (value !== fam.sharedInitial[key]) out[key] = value;
+  if (fam.installable && font.metadata.fs_type !== 0) out.fs_type = "0";
+  return out;
+}
+
+function fontCss(fam, font, size) {
+  const css = { fontFamily: `"msyf-${font.id}", monospace` };
+  if (size) css.fontSize = `${size}px`;
+  if (font.axes.length) {
+    css.fontVariationSettings = font.axes.map((a) => `"${a.tag}" ${fam.axisValues[a.tag] ?? a.default}`).join(", ");
+  }
+  return css;
+}
+
+// "Thin 100 Italic", like a specimen's style list; plain style name when the weight is unknown.
+function styleLabel(fam, font) {
+  const style = fam.styles[font.id].style || fam.styles[font.id].style0;
+  if (font.weight == null) return style;
+  const italic = font.italic || /italic|oblique/i.test(style);
+  const base = style.replace(/\s*(italic|oblique)\s*/gi, " ").trim();
+  const name = base && base !== "Regular" ? base : WEIGHTS[font.weight] || base || "Regular";
+  return `${name} ${font.weight}${italic ? " Italic" : ""}`;
+}
+
+function summary(fam) {
+  const n = fam.fonts.length;
+  const parts = [isVariable(fam) ? `Variable (${fam.fonts[0].axes.length} axes)` : `${n} style${n === 1 ? "" : "s"}`];
+  if (isVariable(fam) && n > 1) parts.push(`${n} files`);
+  if (fam.fonts.some((f) => f.icon)) parts.push("Icon font");
+  if (fam.shared.designer) parts.push(fam.shared.designer);
+  return parts.join(" · ");
+}
+
+// ---------- bag ----------
+const bagCount = () => families.filter((f) => f.inBag).length + raw.size;
+
+function updateBadge() {
+  const n = bagCount();
+  $("badge").hidden = n === 0;
+  $("badge").textContent = n;
+}
+
+// Small round button that adds a family (or an unreadable font's raw file) to the bag.
+function bagButton(isIn, toggle) {
+  const btn = h("button", { className: "icon-btn" });
+  const draw = () => {
+    btn.replaceChildren(icon(isIn() ? "check" : "add"));
+    btn.classList.toggle("on", isIn());
+    btn.title = isIn() ? "Remove from selection" : "Add to selection";
+  };
+  btn.addEventListener("click", () => { toggle(); draw(); updateBadge(); });
+  draw();
+  return btn;
+}
+
+// ---------- shared widgets ----------
+// Preview text and size inputs bound to ui.text / ui.size. The Filters panel uses a
+// multi-line box; the specimen's Styles toolbar a one-line pill with a reset button.
+function previewControls(onChange, { multiline = false } = {}) {
+  const options = [12, 16, 24, 32, 40, 48, 64, 80, 96, 128];
+  const select = h("select", { "aria-label": "Preview size" },
+    options.map((n) => h("option", { value: n, textContent: `${n}px` })));
+  const range = h("input", { type: "range", min: 8, max: 160, "aria-label": "Preview size" });
+  const text = h(multiline ? "textarea" : "input", {
+    className: multiline ? "" : "pill-input", value: ui.text, "aria-label": "Preview text",
+    placeholder: multiline ? "Type something" : "Type here to preview text",
+    oninput: () => { ui.text = text.value; onChange(); },
+  });
+  const show = () => {
+    range.value = ui.size;
+    select.querySelector("[data-custom]")?.remove();
+    if (!options.includes(ui.size)) {
+      select.append(h("option", { value: ui.size, textContent: `${ui.size}px`, "data-custom": "" }));
+    }
+    select.value = ui.size;
+    fill(range);
+  };
+  select.addEventListener("change", () => { ui.size = Number(select.value); show(); onChange(); });
+  range.addEventListener("input", () => { ui.size = Number(range.value); show(); onChange(); });
+  show();
+  const reset = h("button", { className: "icon-btn", title: "Reset preview", onclick: () => {
+    ui.text = ""; ui.size = 40; text.value = ""; show(); onChange();
+  } }, icon("refresh"));
+  return { text, size: h("div", { className: "size" }, selectBox(select), range), reset };
+}
+
+function previewToolbar(onChange) {
+  const { text, size, reset } = previewControls(onChange);
+  return h("div", { className: "toolbar" }, text, size, reset);
+}
+
+function refreshSamples(fallback) {
+  for (const el of document.querySelectorAll("[data-sample]")) {
+    el.textContent = ui.text || fallback;
+    el.style.fontSize = `${ui.size}px`;
+  }
+}
+
+function styleChooser(fam, onChange, { slider = true } = {}) {
+  const select = h("select", { "aria-label": "Style" },
+    fam.fonts.map((f, i) => h("option", { value: i, textContent: styleLabel(fam, f) })));
+  select.value = fam.selected;
+  const range = h("input", {
+    type: "range", min: 0, max: fam.fonts.length - 1, value: fam.selected,
+    hidden: !slider || fam.fonts.length === 1, "aria-label": "Style",
+  });
+  select.addEventListener("change", () => { fam.selected = Number(select.value); range.value = fam.selected; fill(range); onChange(); });
+  range.addEventListener("input", () => { fam.selected = Number(range.value); select.value = fam.selected; onChange(); });
+  refreshers.push(() => fam.fonts.forEach((f, i) => { select.options[i].textContent = styleLabel(fam, f); }));
+  return h("div", { className: "chooser" }, selectBox(select), range);
+}
+
+// Label/input rows bound to `values[key]`; returns the grid and its inputs by key.
+function fieldGrid(rows, values, onInput) {
+  const grid = h("div", { className: "fields" });
   const inputs = {};
   for (const [key, label, opts = {}] of rows) {
-    const lab = document.createElement("label");
-    lab.textContent = label;
-    const input = document.createElement(opts.multiline ? "textarea" : "input");
-    if (opts.multiline) input.rows = 2;
-    if (opts.maxLength) input.maxLength = opts.maxLength;
-    lab.htmlFor = input.id = `f-${Math.random().toString(36).slice(2)}`;
-    grid.append(lab, input);
-    inputs[key] = input;
+    const id = `f-${key}-${Math.random().toString(36).slice(2, 8)}`;
+    inputs[key] = h(opts.multiline ? "textarea" : "input", {
+      id, value: values[key] ?? "", rows: opts.rows || (opts.multiline ? 2 : null), maxLength: opts.maxLength,
+      oninput: (e) => { values[key] = e.target.value; onInput?.(); },
+    });
+    grid.append(h("label", { htmlFor: id, textContent: label }), inputs[key]);
   }
   return [grid, inputs];
 }
 
-const raw = new Set();  // ids of unparseable fonts to save as their original bytes
-
-const familyOf = (font) => font.names.typographic_family || font.names.family || "";
-const styleOf = (font) => font.names.typographic_subfamily || font.names.style || "Regular";
-
-// Group parseable fonts by family (in first-seen order); unparseable ones stay alone.
-function groupFonts(fonts) {
-  const groups = new Map();
-  for (const font of fonts) {
-    const key = font.error || !familyOf(font) ? `id:${font.id}` : `family:${familyOf(font)}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(font);
-  }
-  return [...groups.values()];
+// ---------- filters ----------
+function filterCount() {
+  return [filters.tech, filters.block, filters.minStyles > 1, !filters.icons, !filters.unreadable].filter(Boolean).length;
 }
 
-function errorCard(font) {
-  const el = document.createElement("div");
-  el.className = "card error";
-  const name = document.createElement("div");
-  name.className = "name";
-  name.textContent = font.id;
-  const meta = document.createElement("div");
-  meta.className = "meta";
-  meta.textContent = font.source_urls.join(" ");
-  const error = document.createElement("div");
-  error.className = "meta";
-  error.textContent = font.error;
-  const rawLabel = document.createElement("label");
-  rawLabel.className = "raw";
-  const rawBox = document.createElement("input");
-  rawBox.type = "checkbox";
-  rawBox.addEventListener("change", () => {
-    rawBox.checked ? raw.add(font.id) : raw.delete(font.id);
-  });
-  rawLabel.append(rawBox, " Save raw file as-is");
-  el.append(name, meta, error, rawLabel);
-  return el;
+function matches(fam) {
+  if (ui.query && !nameOf(fam).toLowerCase().includes(ui.query)) return false;
+  if (filters.tech === "variable" && !isVariable(fam)) return false;
+  if (filters.tech === "static" && isVariable(fam)) return false;
+  if (filters.block && !fam.fonts.some((f) => f.blocks.some((b) => b.name === filters.block))) return false;
+  if (fam.fonts.length < filters.minStyles) return false;
+  if (!filters.icons && fam.fonts.some((f) => f.icon)) return false;
+  return true;
 }
 
-// One card per family: shared family name, metadata and license; a dropdown
-// switches between the styles' own sample, glyphs and style fields.
-function familyCard(fonts) {
-  if (fonts.length === 1 && fonts[0].error) return errorCard(fonts[0]);
-  fonts = [...fonts].sort((a, b) =>
-    (a.weight ?? 400) - (b.weight ?? 400) || Number(a.italic) - Number(b.italic));
-  const first = fonts[0];
-  const family0 = familyOf(first);
-  const el = document.createElement("div");
-  el.className = "card";
+function openFilters(open) {
+  ui.filtersOpen = open;
+  $("drawer").classList.toggle("open", open);
+  document.body.classList.toggle("filters-open", open);
+  $("scrim").hidden = !open;
+  if (open) drawFilters();
+  drawFilterButton();
+}
 
-  const head = document.createElement("label");
-  head.className = "head";
-  const keep = document.createElement("input");
-  keep.type = "checkbox";
-  keep.checked = true;
-  for (const f of fonts) selected.add(f.id);
-  keep.addEventListener("change", () => {
-    for (const f of fonts) keep.checked ? selected.add(f.id) : selected.delete(f.id);
-    el.classList.toggle("off", !keep.checked);
-  });
-  const title = document.createElement("span");
-  title.className = "name";
-  const count = document.createElement("span");
-  count.className = "badge";
-  count.textContent = fonts.length === 1 ? "1 style" : `${fonts.length} styles`;
-  head.append(keep, title, count);
-  if (fonts.some((f) => f.icon)) {
-    const badge = document.createElement("span");
-    badge.className = "badge";
-    badge.textContent = "Icon font";
-    head.append(badge);
-  }
+const onList = () => !location.hash || location.hash === "#";
 
-  // Shared: family name.
-  const [familyGrid, fam] = fieldGrid([["family", "Family"]]);
-  fam.family.value = family0;
-  const chooser = document.createElement("select");
-  chooser.setAttribute("aria-label", "Style");
-  const chooserLabel = document.createElement("label");
-  chooserLabel.textContent = "Showing";
-  chooserLabel.htmlFor = chooser.id = `f-${Math.random().toString(36).slice(2)}`;
-  const slider = document.createElement("input");
-  slider.type = "range";
-  slider.className = "style-slider";
-  slider.min = 0;
-  slider.max = fonts.length - 1;
-  slider.step = 1;
-  slider.value = 0;
-  slider.setAttribute("aria-label", "Style");
-  slider.hidden = fonts.length === 1;
-  const chooserRow = document.createElement("div");
-  chooserRow.className = "chooser";
-  chooserRow.append(chooser, slider);
-  familyGrid.append(chooserLabel, chooserRow);
+function filtersChanged() {
+  if ($("drawer").classList.contains("open")) drawFilters();
+  drawFilterButton();
+  renderResults();
+}
 
-  // Per style: a pane with its own sample, style name, derived names and glyphs.
-  const panes = fonts.map((font) => {
-    const pane = document.createElement("div");
-    pane.className = "pane";
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    meta.textContent = font.source_urls.join(" ");
-    const face = new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`);
-    face.load().then((f) => document.fonts.add(f)).catch(() => {});
-    const sample = document.createElement("div");
-    sample.className = "sample";
-    sample.style.fontFamily = `"msyf-${font.id}", monospace`;
-    sample.textContent = SAMPLE;
-    const style0 = styleOf(font);
-    const [styleGrid, st] = fieldGrid([["style", "Style"]]);
-    st.style.value = style0;
-    const derived = document.createElement("div");
-    derived.className = "derived";
-    const advanced = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.textContent = "Advanced names";
-    advanced.dataset.key = "advanced";
-    const [overrideGrid, overrides] = fieldGrid(NAME_OVERRIDES);
-    advanced.append(summary, overrideGrid);
-    pane.append(meta, sample);
-    if (font.axes.length) pane.append(axisSliders(font.axes, sample));
-    pane.append(styleGrid, derived);
-    const extra = document.createElement("div");  // lives under "Show more"
-    extra.append(advanced, glyphTable(font));
-    const option = document.createElement("option");
-    chooser.append(option);
+function drawFilters() {
+  const changed = filtersChanged;
+  const preview = previewControls(() => { if (onList()) refreshSamples(SAMPLE); drawResetAll(); }, { multiline: true });
+  const blocks = [...new Set(families.flatMap((f) => f.fonts.flatMap((font) => font.blocks.map((b) => b.name))))];
+  const maxStyles = Math.max(1, ...families.map((f) => f.fonts.length));
+  const chip = (value, label, ic) => h("button", {
+    className: "chip" + (filters.tech === value ? " on" : ""),
+    onclick: () => { filters.tech = filters.tech === value ? "" : value; changed(); },
+  }, filters.tech === value ? icon("check") : icon(ic), label);
+  const blockSelect = h("select", { "aria-label": "Character set", onchange: (e) => { filters.block = e.target.value; changed(); } },
+    h("option", { value: "", textContent: "Any character set" }),
+    blocks.map((b) => h("option", { value: b, textContent: b })));
+  blockSelect.value = filters.block;
+  const out = h("output", { textContent: filters.minStyles });
+  const check = (key, label) => h("label", { className: "check" },
+    h("input", { type: "checkbox", checked: filters[key], onchange: (e) => { filters[key] = e.target.checked; changed(); } }), label);
+  const resetAll = h("button", { className: "btn text", id: "reset-all", onclick: () => {
+    resetFilters(); ui.text = ""; ui.size = 40; changed();
+    if (onList()) refreshSamples(SAMPLE);
+  } }, icon("refresh"), "Reset all");
+  $("drawer").replaceChildren(
+    h("div", { className: "drawer-head" }, resetAll,
+      h("button", { className: "icon-btn", title: "Close filters", onclick: () => openFilters(false) }, icon("close"))),
+    h("h4", { textContent: "Preview" }),
+    preview.text, preview.size,
+    h("hr"),
+    h("h4", { textContent: "Technology" }),
+    h("div", { className: "chips" }, chip("variable", "Variable", "linear_scale"), chip("static", "Static", "type_specimen")),
+    h("h4", { textContent: "Character set" }),
+    selectBox(blockSelect),
+    h("h4", {}, "Number of styles: at least ", out),
+    h("input", { type: "range", min: 1, max: maxStyles, value: filters.minStyles, "aria-label": "Minimum number of styles",
+      oninput: (e) => { filters.minStyles = Number(e.target.value); out.textContent = filters.minStyles; drawFilterButton(); drawResetAll(); renderResults(); } }),
+    h("h4", { textContent: "Show" }),
+    check("icons", "Icon fonts"),
+    check("unreadable", "Unreadable fonts"));
+  drawResetAll();
+}
 
-    const update = () => {
-      // Blank falls back to the original, as `final_names` does when saving.
-      const family = fam.family.value || family0;
-      const style = st.style.value || style0;
-      const derivedNames = derive(family, style);
-      // Saving re-derives names only after a Family/Style edit; until then the
-      // font keeps its own records, so preview those.
-      const renamed = family !== family0 || style !== style0;
-      const d = renamed ? derivedNames : Object.fromEntries(
-        Object.entries(derivedNames).map(([k, v]) => [k, font.names[k] || v]),
-      );
-      for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = d[key];
-      const full = overrides.full.value || d.full;
-      const ps = overrides.postscript.value || d.postscript;
-      derived.textContent = `Full: ${full} · PostScript: ${ps}`;
-      option.textContent = style;
-    };
-    for (const input of [st.style, ...Object.values(overrides)]) input.addEventListener("input", update);
-    fam.family.addEventListener("input", update);
-    update();
-    const own = () => {
-      const out = {};
-      if (fam.family.value !== family0) out.family = fam.family.value;
-      if (st.style.value !== style0) out.style = st.style.value;
-      for (const [key] of NAME_OVERRIDES) if (overrides[key].value) out[key] = overrides[key].value;
-      return out;
-    };
-    return { font, pane, extra, own };
-  });
-  const showTitle = () => { title.textContent = fam.family.value || family0; };
-  fam.family.addEventListener("input", showTitle);
-  showTitle();
-  let current = 0;
-  const show = () => {
-    const next = chooser.selectedIndex;
-    if (next !== current) {
-      // Carry open dropdowns (Advanced names, glyph blocks) over to the new style.
-      const keyed = (extra) => [...extra.querySelectorAll("details[data-key]")];
-      const open = new Set(keyed(panes[current].extra).filter((d) => d.open).map((d) => d.dataset.key));
-      for (const d of keyed(panes[next].extra)) d.open = open.has(d.dataset.key);
-      const toggle = panes[next].extra.querySelector(".toggle-all");
-      if (toggle) {
-        const blocks = [...panes[next].extra.querySelectorAll(".blocks > details")];
-        toggle.textContent = blocks.every((d) => d.open) ? "Collapse all glyphs" : "Expand all glyphs";
-      }
-      current = next;
-    }
-    panes.forEach((p, i) => { p.pane.hidden = p.extra.hidden = i !== next; });
+// "Reset all" is only live when a filter or the preview differs from its default.
+function drawResetAll() {
+  const btn = $("reset-all");
+  if (btn) btn.disabled = !filterCount() && !ui.text && ui.size === 40;
+}
+
+function resetFilters() {
+  Object.assign(filters, { tech: "", block: "", minStyles: 1, icons: true, unreadable: true });
+}
+
+// One removable chip per active filter (search included), for the "nothing matches" screen.
+function activeFilterChips() {
+  const chip = (label, clear) => h("button", { className: "chip on", title: "Remove this filter",
+    onclick: () => { clear(); filtersChanged(); } }, label, icon("close"));
+  return [
+    ui.query && chip(`“${$("search").value.trim()}”`, () => { ui.query = ""; $("search").value = ""; }),
+    filters.tech && chip(filters.tech === "variable" ? "Variable" : "Static", () => { filters.tech = ""; }),
+    filters.block && chip(filters.block, () => { filters.block = ""; }),
+    filters.minStyles > 1 && chip(`${filters.minStyles}+ styles`, () => { filters.minStyles = 1; }),
+    !filters.icons && chip("No icon fonts", () => { filters.icons = true; }),
+    !filters.unreadable && chip("No unreadable fonts", () => { filters.unreadable = true; }),
+  ].filter(Boolean);
+}
+
+function drawFilterButton() {
+  const btn = $("filters-btn");
+  if (!btn) return;
+  const n = filterCount();
+  btn.classList.toggle("open", ui.filtersOpen);
+  btn.setAttribute("aria-expanded", String(ui.filtersOpen));
+  btn.replaceChildren(icon(ui.filtersOpen ? "close" : "tune"), "Filters",
+    ...(n ? [h("span", { className: "filter-count", textContent: n })] : []));
+}
+
+// ---------- list view ----------
+function guideCards() {
+  const row = h("div", { className: "cards-row" }, GUIDES.map(([title, desc, ic, href]) =>
+    h("a", { className: "card", href, target: "_blank", rel: "noopener" },
+      h("span", { className: "card-text" }, h("div", { className: "card-title", textContent: title }), h("div", { className: "card-desc", textContent: desc })),
+      h("span", { className: "shape", innerHTML: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${COOKIE}"/></svg>` }, icon(ic)))));
+  const wrap = h("div", { className: "cards" }, row,
+    h("button", { className: "scroll prev", title: "Previous", onclick: () => row.scrollBy({ left: -row.clientWidth * 0.8 }) }, icon("chevron_left")),
+    h("button", { className: "scroll next", title: "Next", onclick: () => row.scrollBy({ left: row.clientWidth * 0.8 }) }, icon("chevron_right")));
+  // Show an arrow (and fade that edge) only when there is more to scroll that way.
+  const edges = () => {
+    wrap.classList.toggle("more-left", row.scrollLeft > 1);
+    wrap.classList.toggle("more-right", row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
   };
-  chooser.addEventListener("change", () => { slider.value = chooser.selectedIndex; show(); });
-  slider.addEventListener("input", () => { chooser.selectedIndex = Number(slider.value); show(); });
-  show();
-  if (fonts.length === 1) chooser.disabled = true;
-
-  // Shared: metadata and license, prefilled from the first style. Only fields
-  // the user changes are applied, to every style, so differing values survive.
-  const [metaGrid, meta] = fieldGrid(META_FIELDS);
-  for (const [key] of META_FIELDS) meta[key].value = first.metadata[key] ?? "";
-  const license = document.createElement("fieldset");
-  license.className = "license";
-  const legend = document.createElement("legend");
-  legend.textContent = "License";
-  const [licenseGrid, lic] = fieldGrid(LICENSE_FIELDS);
-  for (const [key] of LICENSE_FIELDS) lic[key].value = first.metadata[key] ?? "";
-  const embed = document.createElement("label");
-  embed.className = "embed";
-  const installable = document.createElement("input");
-  installable.type = "checkbox";
-  const fsTypes = fonts.map((f) => f.metadata.fs_type);
-  installable.checked = fsTypes.every((t) => t === 0);
-  installable.disabled = fsTypes.every((t) => t == null || t === 0);
-  const labels = [...new Set(fonts.map((f) => f.metadata.fs_type_label ?? "unknown"))];
-  embed.append(installable, ` Installable (embedding: ${labels.length === 1 ? labels[0] : "mixed"})`);
-  license.append(legend, licenseGrid, embed);
-  const more = document.createElement("details");
-  more.className = "more";
-  const moreSummary = document.createElement("summary");
-  moreSummary.textContent = fonts.length === 1 ? "Metadata & license" : "Metadata & license (all styles)";
-  more.append(moreSummary, metaGrid, license);
-
-  const shared = {};
-  for (const [key] of [...META_FIELDS, ...LICENSE_FIELDS]) {
-    const input = meta[key] ?? lic[key];
-    shared[key] = { input, initial: input.value };
-  }
-  for (const { font, own } of panes) {
-    edits[font.id] = () => {
-      const out = own();
-      for (const [key, { input, initial }] of Object.entries(shared)) {
-        if (input.value !== initial) out[key] = input.value;
-      }
-      if (installable.checked && font.metadata.fs_type !== 0) out.fs_type = "0";
-      return out;
-    };
-  }
-
-  const showMore = document.createElement("details");
-  showMore.className = "show-more";
-  const showMoreSummary = document.createElement("summary");
-  showMoreSummary.textContent = "Show more";
-  showMore.append(showMoreSummary, ...panes.map((p) => p.extra), more);
-  el.append(head, familyGrid, ...panes.map((p) => p.pane), showMore);
-  return el;
-}
-
-// One collapsible glyph table per Unicode block; glyphs render on first open.
-function glyphTable(font) {
-  const wrap = document.createElement("div");
-  wrap.className = "blocks";
-  if (font.blocks.length > 1) {
-    const toggle = document.createElement("button");
-    toggle.className = "toggle-all";
-    toggle.textContent = "Expand all glyphs";
-    toggle.addEventListener("click", () => {
-      const all = [...wrap.querySelectorAll(":scope > details")];
-      const open = !all.every((d) => d.open);
-      for (const d of all) d.open = open;  // the toggle event renders glyphs lazily
-      toggle.textContent = open ? "Collapse all glyphs" : "Expand all glyphs";
-    });
-    wrap.append(toggle);
-  }
-  for (const block of font.blocks) {
-    const details = document.createElement("details");
-    details.dataset.key = "block:" + block.name;  // matched across a family's styles
-    const summary = document.createElement("summary");
-    summary.textContent = `${block.name} (${block.code_points.length})`;
-    details.append(summary);
-    details.addEventListener("toggle", () => {
-      if (!details.open || details.querySelector(".glyphs")) return;
-      const grid = document.createElement("div");
-      grid.className = "glyphs";
-      grid.style.fontFamily = `"msyf-${font.id}", monospace`;
-      for (const cp of block.code_points) {
-        const cell = document.createElement("span");
-        cell.textContent = String.fromCodePoint(cp);
-        cell.title = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
-        grid.append(cell);
-      }
-      details.append(grid);
-    });
-    wrap.append(details);
-  }
+  row.addEventListener("scroll", edges);
+  new ResizeObserver(edges).observe(row);
   return wrap;
 }
 
-// One slider per variable axis, driving font-variation-settings on `sample`.
-function axisSliders(axes, sample) {
-  const box = document.createElement("div");
-  box.className = "axes";
-  const values = Object.fromEntries(axes.map((a) => [a.tag, a.default]));
-  const apply = () => {
-    sample.style.fontVariationSettings =
-      axes.map((a) => `"${a.tag}" ${values[a.tag]}`).join(", ");
-  };
-  for (const a of axes) {
-    const label = document.createElement("code");
-    label.textContent = a.tag;
-    const input = document.createElement("input");
-    input.type = "range";
-    input.min = a.min;
-    input.max = a.max;
-    input.step = "any";
-    input.value = a.default;
-    input.setAttribute("aria-label", a.tag);
-    const out = document.createElement("output");
-    out.textContent = a.default;
-    input.addEventListener("input", () => {
-      values[a.tag] = Number(input.value);
-      out.textContent = Math.round(values[a.tag] * 10) / 10;
-      apply();
-    });
-    box.append(label, input, out);
-  }
-  apply();
-  return box;
+function renderList() {
+  const filtersBtn = h("button", { className: "btn filters-btn", id: "filters-btn", onclick: () => openFilters(!ui.filtersOpen) });
+  const view = h("div", { className: "seg", role: "group", "aria-label": "Layout" },
+    [["list", "view_list", "Row"], ["grid", "view_module", "Grid"]].map(([mode, ic, label]) => h("button", {
+      className: ui.view === mode ? "on" : "", "aria-pressed": String(ui.view === mode),
+      onclick: () => { ui.view = mode; renderList(); },
+    }, icon(ic), label)));
+  $("subbar").replaceChildren(h("div", { className: "list-bar" }, filtersBtn, view));
+  $("main").replaceChildren(guideCards(), h("div", { className: "count", id: "count" }), h("div", { id: "results" }));
+  drawFilterButton();
+  renderResults();
 }
 
-async function load() {
-  state = await (await fetch("/api/fonts")).json();
-  $("dest").textContent = "Saving to " + state.dest;
-  const initial = document.querySelector(`input[name=format][value="${state.format}"]`);
-  if (initial) initial.checked = true;
-  $("fonts").replaceChildren(...groupFonts(state.fonts).map(familyCard));
+function renderResults() {
+  const results = $("results");
+  if (!results) return;
+  const shown = families.map((fam, i) => [fam, i]).filter(([fam]) => matches(fam));
+  const errs = filters.unreadable ? errors.filter((f) => !ui.query || f.source_urls[0].toLowerCase().includes(ui.query)) : [];
+  $("count").textContent = `${shown.length} of ${families.length} famil${families.length === 1 ? "y" : "ies"}`;
+  results.className = `results ${ui.view}`;
+  const items = shown.map(([fam, i]) => h("div", { className: "item" },
+    h("div", { className: "item-head" },
+      h("a", { className: "item-name", href: `#family/${i}`, textContent: nameOf(fam) }),
+      h("span", { className: "muted", textContent: summary(fam) })),
+    h("a", { className: "item-sample", href: `#family/${i}`, "data-sample": "", style: fontCss(fam, current(fam), ui.size) },
+      ui.text || SAMPLE)));
+  const errItems = errs.map((font) => h("div", { className: "item error" },
+    h("div", { className: "item-head" },
+      h("span", { className: "item-name", textContent: font.source_urls[0] }),
+      h("div", { className: "end" }, bagButton(() => raw.has(font.id),
+        () => { raw.has(font.id) ? raw.delete(font.id) : raw.add(font.id); }))),
+    h("div", { className: "err", textContent: `Couldn't read this font; it can only be saved as the original file. ${font.error}` })));
+  results.replaceChildren(
+    ...items,
+    ...(errItems.length ? [h("div", { className: "section-label", textContent: "Unreadable fonts" }), ...errItems] : []),
+    ...(items.length || errItems.length ? [] : [h("div", { className: "empty-state" },
+      h("div", { className: "emote", textContent: emote() }),
+      h("p", { textContent: "Try removing one of your selected filters to see more fonts:" }),
+      h("div", { className: "chips" }, activeFilterChips()),
+      h("button", { className: "btn", onclick: () => {
+        resetFilters(); ui.query = ""; $("search").value = ""; filtersChanged();
+      } }, "Clear your filters and try again"))]));
 }
 
-$("cancel").addEventListener("click", async () => {
-  $("save").disabled = $("cancel").disabled = true;
-  await fetch("/api/cancel", { method: "POST" });
-  $("status").textContent = "Cancelled; nothing saved. You can close this tab.";
-});
+// ---------- selection (bag) ----------
+function renderSelection() {
+  const picked = families.map((fam, i) => [fam, i]).filter(([fam]) => fam.inBag);
+  const rawFonts = errors.filter((f) => raw.has(f.id));
+  const n = picked.length + rawFonts.length;
+  const remove = (fn) => h("button", { className: "icon-btn", title: "Remove", onclick: () => { fn(); updateBadge(); renderSelection(); } }, icon("delete"));
+  const rows = picked.map(([fam, i]) => h("div", { className: "item" },
+    h("div", { className: "item-head" },
+      h("a", { className: "item-name", href: `#family/${i}`, textContent: nameOf(fam) }),
+      h("span", { className: "muted", textContent: isVariable(fam) ? "Variable" : `Static · ${fam.fonts.length} style${fam.fonts.length === 1 ? "" : "s"}` }),
+      h("div", { className: "end" }, remove(() => { fam.inBag = false; }))),
+    h("a", { className: "item-sample", href: `#family/${i}`, style: fontCss(fam, current(fam), 40) }, ui.text || SAMPLE)));
+  const rawRows = rawFonts.map((font) => h("div", { className: "item error" },
+    h("div", { className: "item-head" },
+      h("span", { className: "item-name", textContent: font.source_urls[0] }),
+      h("span", { className: "muted", textContent: "Original file" }),
+      h("div", { className: "end" }, remove(() => raw.delete(font.id))))));
 
-$("save").addEventListener("click", async () => {
-  $("save").disabled = $("cancel").disabled = true;
-  $("status").textContent = "Saving…";
-  const selection = [...selected];
-  const format = document.querySelector("input[name=format]:checked").value;
-  const edited = {};
-  for (const id of selection) {
-    const changed = edits[id]();
-    if (Object.keys(changed).length) edited[id] = changed;
+  const formats = h("div", { className: "seg", role: "radiogroup", "aria-label": "Format" },
+    [["desktop", "Desktop", "Native .ttf / .otf"], ["web", "Web", "WOFF2"]].map(([value, label, title]) =>
+      h("label", { title }, h("input", { type: "radio", name: "format", value, checked: ui.format === value,
+        onchange: () => { ui.format = value; } }), label)));
+  const status = h("div", { className: "status" });
+  const download = h("button", { className: "btn primary big", disabled: !n || ui.done, onclick: () => save(status) },
+    icon("download"), `Download all (${n})`);
+  const cancel = h("button", { className: "link", disabled: !!ui.done, onclick: () => cancelSession(status) }, "Cancel without saving");
+  drawDone(status);
+
+  if (!n && !ui.done) {
+    $("main").replaceChildren(h("div", { className: "empty-state" },
+      h("div", { className: "emote", textContent: emote() }),
+      h("p", {}, "You don't have any fonts yet.", h("br"), "Choose a font to get started."),
+      h("a", { className: "btn", href: "#" }, "Browse fonts")));
+    return;
   }
+  $("main").replaceChildren(h("div", { className: "sel" },
+    h("h1", { textContent: n ? `${n} font famil${n === 1 ? "y" : "ies"} selected` : "Your selection is empty" }),
+    h("div", {},
+      n ? h("div", { className: "sel-actions" },
+        h("button", { className: "btn", onclick: () => {
+          families.forEach((f) => { f.inBag = false; }); raw.clear(); updateBadge(); renderSelection();
+        } }, icon("delete"), "Remove all")) : null,
+      h("div", { className: "results list" }, rows, rawRows)),
+    h("div", { className: "sel-panel" },
+      h("h3", { textContent: "Format" }), formats,
+      download,
+      h("div", { className: "dest", textContent: `Saving to ${ui.dest}` }),
+      status,
+      cancel)));
+}
+
+function drawDone(status) {
+  if (!ui.done) return;
+  if (ui.done.cancelled) { status.textContent = "Cancelled; nothing saved. You can close this tab."; return; }
+  status.replaceChildren("Saved. You can close this tab.",
+    h("ul", {}, ui.done.paths.map((p) => h("li", { textContent: p }))),
+    ...ui.done.warnings.map((w) => h("p", { className: "warning", textContent: "Warning: " + w })));
+}
+
+async function save(status) {
+  const selection = [];
+  const edits = {};
+  for (const fam of families) {
+    if (!fam.inBag) continue;
+    for (const font of fam.fonts) {
+      selection.push(font.id);
+      const changed = editsFor(fam, font);
+      if (Object.keys(changed).length) edits[font.id] = changed;
+    }
+  }
+  document.querySelectorAll(".sel-panel button").forEach((b) => { b.disabled = true; });
+  status.textContent = "Saving…";
   const res = await fetch("/api/save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ selection, edits: edited, format, raw: [...raw] }),
+    body: JSON.stringify({ selection, edits, format: ui.format, raw: [...raw] }),
   });
   const body = await res.json();
   if (!res.ok) {
-    $("status").textContent = "Save failed: " + body.error;
-    $("save").disabled = $("cancel").disabled = false;
+    status.textContent = "Save failed: " + body.error;
+    document.querySelectorAll(".sel-panel button").forEach((b) => { b.disabled = false; });
     return;
   }
-  $("status").textContent = "Saved — you can close this tab";
-  const list = document.createElement("ul");
-  for (const p of body.paths) {
-    const li = document.createElement("li");
-    li.textContent = p;
-    list.append(li);
+  ui.done = { paths: body.paths, warnings: body.warnings || [] };
+  drawDone(status);
+}
+
+async function cancelSession(status) {
+  document.querySelectorAll(".sel-panel button").forEach((b) => { b.disabled = true; });
+  await fetch("/api/cancel", { method: "POST" });
+  ui.done = { cancelled: true };
+  drawDone(status);
+}
+
+// ---------- family page ----------
+function renderFamily(i, tab) {
+  const fam = families[i];
+  refreshers = [];
+  const get = h("button", { className: "btn get" });
+  const drawGet = () => {
+    get.className = "btn get " + (fam.inBag ? "tonal" : "primary");
+    get.textContent = fam.inBag ? "Remove font" : "Get font";
+  };
+  get.addEventListener("click", () => { fam.inBag = !fam.inBag; drawGet(); updateBadge(); });
+  drawGet();
+  const bar = h("div", { className: "spec-bar" },
+    h("nav", { className: "tabs" },
+      [["specimen", "Specimen", "font_download"], ["license", "License", "article"], ["glyphs", "Glyphs", "glyphs"]].map(([id, label, ic]) =>
+        h("a", { href: `#family/${i}/${id}`, className: id === tab ? "active" : "" }, icon(ic), h("span", { textContent: label })))),
+    get);
+  const title = h("input", {
+    className: "title-input", value: fam.family, placeholder: fam.family0, "aria-label": "Family name",
+    oninput: (e) => { fam.family = e.target.value; refreshers.forEach((f) => f()); },
+  });
+  const first = fam.fonts[0];
+  const n = fam.fonts.length;
+  $("subbar").replaceChildren(bar);
+  const header = [
+    title,
+    fam.shared.designer ? h("div", { className: "byline" }, "Designed by ", h("b", { textContent: fam.shared.designer })) : null,
+    tab === "glyphs" ? h("p", { className: "subset-note" },
+      "Only glyphs mapped to a character are shown here. Download the font to view the full set or try it out in the ",
+      h("a", { href: `#family/${i}/specimen`, textContent: "type tester" }), ".") :
+    h("div", { className: "tags" },
+      h("span", { className: "tag", textContent: `${n} style${n === 1 ? "" : "s"}` }),
+      first.axes.length ? h("span", { className: "tag", textContent: `Variable: ${first.axes.map((a) => a.tag).join(", ")}` }) : null,
+      fam.fonts.some((f) => f.icon) ? h("span", { className: "tag", textContent: "Icon font" }) : null,
+      h("span", { className: "tag", textContent: first.flavour === "cff" ? "CFF outlines" : "TrueType outlines" })),
+  ];
+  const view = tab === "license" ? licenseView(fam) : tab === "glyphs" ? glyphsView(fam, i) : specimenView(fam);
+  $("main").replaceChildren(...header.filter(Boolean), view);
+}
+
+// ---------- looks (a style to draw text in) ----------
+// A look is which file draws the text and where on its axes: { font: index into fam.fonts, coords: { tag: value } }.
+// Static families pick a file; variable ones set axis values, and use the italic file (or the ital axis) for italic.
+const AXIS_NAMES = { wght: "Weight", wdth: "Width", ital: "Italic", slnt: "Slant", opsz: "Optical size", GRAD: "Grade" };
+const AXIS_INFO = {
+  wght: "How thick the strokes are, from thin to black.",
+  wdth: "How narrow or wide the letters are.",
+  ital: "Switches the letters to their italic forms.",
+  slnt: "How far the letters lean, in degrees.",
+  opsz: "Tunes the design for the size it's set at: sturdier for small text, finer for headlines.",
+  GRAD: "Thickens or thins the strokes without changing how much space the text takes.",
+};
+const WIDTHS = { 50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed", 100: "Normal",
+  112.5: "SemiExpanded", 125: "Expanded", 150: "ExtraExpanded", 200: "UltraExpanded" };
+const BLOCK_KINDS = { h1: ["Heading 1", 28], h2: ["Heading 2", 22], h3: ["Heading 3", 18], p: ["Normal text", 16] };
+const EDITOR_TEXT = [
+  ["h1", HERO],
+  ["h2", SIZE_TEXT[21]],
+  ["h3", SIZE_TEXT[16]],
+];
+const LINE_HEIGHTS = ["", "1", "1.15", "1.25", "1.5", "1.75", "2"];
+// Google Docs' palette: greys, brights, then six tints and shades of each bright.
+const PALETTE = [
+  "000000 434343 666666 999999 b7b7b7 cccccc d9d9d9 efefef f3f3f3 ffffff",
+  "980000 ff0000 ff9900 ffff00 00ff00 00ffff 4a86e8 0000ff 9900ff ff00ff",
+  "e6b8af f4cccc fce5cd fff2cc d9ead3 d0e0e3 c9daf8 cfe2f3 d9d2e9 ead1dc",
+  "dd7e6b ea9999 f9cb9c ffe599 b6d7a8 a2c4c9 a4c2f4 9fc5e8 b4a7d6 d5a6bd",
+  "cc4125 e06666 f6b26b ffd966 93c47d 76a5af 6d9eeb 6fa8dc 8e7cc3 c27ba0",
+  "a61c00 cc0000 e69138 f1c232 6aa84f 45818e 3c78d8 3d85c6 674ea7 a64d79",
+  "85200c 990000 b45f06 bf9000 38761d 134f5c 1155cc 0b5394 351c75 741b47",
+  "5b0f00 660000 783f04 7f6000 274e13 0c343d 1c4587 073763 20124d 4c1130",
+].flatMap((row) => row.split(" ").map((c) => `#${c}`));
+
+const round1 = (v) => Math.round(v * 10) / 10;
+const axisOf = (font, tag) => font.axes.find((a) => a.tag === tag);
+// Italic comes from an italic file next to an upright one, or from an ital axis.
+const italicByFile = (fam) => fam.fonts.some((f) => f.italic) && fam.fonts.some((f) => !f.italic);
+const hasItalic = (fam) => italicByFile(fam) || fam.fonts.some((f) => axisOf(f, "ital"));
+
+function defaultLook(fam) {
+  const font = isVariable(fam) ? Math.max(fam.fonts.findIndex((f) => !f.italic), 0) : fam.selected;
+  return { font, coords: Object.fromEntries(fam.fonts[font].axes.map((a) => [a.tag, a.default])) };
+}
+const copyLook = (look) => ({ font: look.font, coords: { ...look.coords } });
+const isItalic = (fam, look) => fam.fonts[look.font].italic || (look.coords.ital ?? 0) >= 0.5;
+
+// The file on the other slope that keeps the look's weight; null when there's none.
+function slopeTwin(fam, look, italic) {
+  const font = fam.fonts[look.font];
+  if (!italicByFile(fam)) return axisOf(font, "ital") ? look.font : null;
+  const i = fam.fonts.findIndex((f) => f.italic === italic && (f.axes.length || (f.weight ?? 400) === (font.weight ?? 400)));
+  return i < 0 ? null : i;
+}
+function setItalic(fam, look, italic) {
+  const i = slopeTwin(fam, look, italic);
+  if (i == null) return;
+  if (axisOf(fam.fonts[i], "ital") && !italicByFile(fam)) look.coords.ital = italic ? 1 : 0;
+  else look.font = i;
+}
+
+function lookCss(fam, look) {
+  const font = fam.fonts[look.font];
+  const css = { fontFamily: `"msyf-${font.id}", monospace`, fontVariationSettings: "" };
+  if (font.axes.length) css.fontVariationSettings = font.axes.map((a) => `"${a.tag}" ${look.coords[a.tag] ?? a.default}`).join(", ");
+  return css;
+}
+
+// "SemiBold 600 Italic": the file's style for static fonts, the weight's name for variable ones.
+function lookLabel(fam, look) {
+  const font = fam.fonts[look.font];
+  const wght = axisOf(font, "wght");
+  if (!wght) return styleLabel(fam, font);
+  const w = Math.round(look.coords.wght ?? wght.default);
+  return `${WEIGHTS[w] ?? "Weight"} ${w}${isItalic(fam, look) ? " Italic" : ""}`;
+}
+
+// Every style the Styles list shows: the files of a static family; for a variable one,
+// each named weight (and the default one) on each slope, like Google's specimens.
+function familyLooks(fam) {
+  const base = defaultLook(fam);
+  const font = fam.fonts[base.font];
+  const wght = axisOf(font, "wght");
+  if (!wght) return fam.fonts.map((f, i) => ({ font: i, coords: Object.fromEntries(f.axes.map((a) => [a.tag, a.default])) }));
+  const stops = [...new Set([...Object.keys(WEIGHTS).map(Number), Math.round(wght.default)])]
+    .filter((w) => w >= wght.min && w <= wght.max).sort((a, b) => a - b);
+  return stops.flatMap((w) => [false, true].filter((it) => !it || hasItalic(fam)).map((it) => {
+    const look = copyLook(base);
+    look.coords.wght = w;
+    if (it) {
+      setItalic(fam, look, true);
+      look.coords = { ...Object.fromEntries(fam.fonts[look.font].axes.map((a) => [a.tag, a.default])), ...look.coords, wght: w };
+    }
+    return look;
+  }));
+}
+
+// ---------- specimen ----------
+function specimenView(fam) {
+  const looks = familyLooks(fam);
+  const hero = h("div", { className: "hero", contentEditable: "true", spellcheck: false, textContent: HERO, style: lookCss(fam, defaultLook(fam)) });
+
+  // Styles: every style drawn in itself. A file's name editor sits on the row of its own default style.
+  const editorRow = new Map();  // look index -> file index
+  fam.fonts.forEach((f, i) => {
+    const at = looks.findIndex((l) => l.font === i && (!axisOf(f, "wght") || l.coords.wght === Math.round(axisOf(f, "wght").default)));
+    if (at >= 0 && !editorRow.has(at)) editorRow.set(at, i);
+  });
+  const styleRows = looks.map((look, li) => {
+    const label = h("div", { className: "style-label" });
+    const sample = h("div", { className: "style-sample", "data-sample": "", style: { ...lookCss(fam, look), fontSize: `${ui.size}px` } }, ui.text || HERO);
+    const fi = editorRow.get(li);
+    if (fi == null) {
+      refreshers.push(() => { label.textContent = lookLabel(fam, look); });
+      label.textContent = lookLabel(fam, look);
+      return h("div", { className: "style-row" }, label, sample);
+    }
+    const font = fam.fonts[fi];
+    const s = fam.styles[font.id];
+    const derived = h("div", { className: "derived" });
+    const refresh = () => {
+      label.textContent = lookLabel(fam, look);
+      const names = previewNames(fam, font);
+      derived.textContent = `Saved as “${names.full}” · PostScript ${names.postscript}`;
+      for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = names[key];
+    };
+    const [styleGrid] = fieldGrid([["style", "Style"]], s, () => refreshers.forEach((f) => f()));
+    const [overrideGrid, overrides] = fieldGrid(NAME_OVERRIDES, s.overrides, refresh);
+    refreshers.push(refresh);
+    refresh();
+    return h("div", { className: "style-row" }, label, sample,
+      h("details", { className: "edit" }, h("summary", { textContent: looks.length > fam.fonts.length ? "Edit file names" : "Edit names" }),
+        styleGrid, derived,
+        h("details", {}, h("summary", { textContent: "Advanced names" }), overrideGrid)));
+  });
+
+  // Sizes: one style at display and text sizes, picked like Google's: a weight menu and an Italic box.
+  const base = (l) => lookLabel(fam, l).replace(/\s*italic$/i, "");
+  const uprights = looks.filter((l) => !isItalic(fam, l));
+  const choices = uprights.length ? uprights : looks;
+  const twin = (l, italic) => looks.find((x) => base(x) === base(l) && isItalic(fam, x) === italic);
+  fam.sizeChoice ??= Math.max(choices.findIndex((l) => base(l) === base(defaultLook(fam))), 0);
+  fam.sizeItalic ??= false;
+  const sizeSelect = h("select", { "aria-label": "Style for the size samples" });
+  const italicBox = h("input", { type: "checkbox" });
+  const sized = [];
+  const drawSizes = () => {
+    sizeSelect.replaceChildren(...choices.map((l, i) => h("option", { value: i, textContent: base(l) })));
+    sizeSelect.value = fam.sizeChoice;
+    const chosen = choices[fam.sizeChoice];
+    const look = twin(chosen, fam.sizeItalic) || chosen;
+    italicBox.checked = isItalic(fam, look);
+    italicBox.disabled = !twin(chosen, !isItalic(fam, look));
+    for (const [cap, p, px] of sized) {
+      cap.textContent = `${lookLabel(fam, look)} at ${px}px`;
+      Object.assign(p.style, lookCss(fam, look), { fontSize: `${px}px` });
+    }
+  };
+  sizeSelect.addEventListener("change", () => { fam.sizeChoice = Number(sizeSelect.value); drawSizes(); });
+  italicBox.addEventListener("change", () => { fam.sizeItalic = italicBox.checked; drawSizes(); });
+  const sizeCols = SIZES.map((col) => h("div", {}, col.map((px) => {
+    const cap = h("div", { className: "cap" });
+    const p = h("p", { textContent: SIZE_TEXT[px] });
+    sized.push([cap, p, px]);
+    return h("div", { className: "size-sample" }, cap, p);
+  })));
+  refreshers.push(drawSizes);
+  drawSizes();
+
+  return h("div", {},
+    hero,
+    typeTester(fam),
+    h("h2", { textContent: "Styles" }),
+    previewToolbar(() => refreshSamples(HERO)),
+    styleRows,
+    h("div", { className: "sizes-bar" },
+      h("div", { className: "select outlined" }, sizeSelect, icon("arrow_drop_down")),
+      h("label", { className: "checkbox" }, italicBox, h("span", { className: "box" }, icon("check")), "Italic")),
+    h("div", { className: "sizes" }, sizeCols));
+}
+
+// Google-style type tester: blocks of text, each with its own kind, size, style, colours,
+// alignment and line height. The toolbar (and, for variable fonts, the axes panel) edits the
+// focused block; "Styles used above" lists every block's style.
+function typeTester(fam) {
+  const variable = isVariable(fam);
+  fam.blocks ??= EDITOR_TEXT.map(([kind, text]) => ({ kind, text, size: BLOCK_KINDS[kind][1], look: defaultLook(fam), color: "", bg: "", align: "left", lh: "" }));
+  fam.focus = Math.min(fam.focus ?? 0, fam.blocks.length - 1);
+  const block = () => fam.blocks[fam.focus];
+
+  // Blocks
+  const blocksBox = h("div", { className: "ed-blocks" });
+  const addBtn = h("button", { className: "icon-btn ed-add", title: "Add a text block", onclick: () => {
+    const b = block();
+    fam.blocks.splice(fam.focus + 1, 0, { ...b, kind: "p", size: BLOCK_KINDS.p[1], text: "", look: copyLook(b.look) });
+    fam.focus += 1;
+    drawBlocks();
+    focusText();
+  } }, icon("add_circle"));
+  let texts = [];
+  const focusText = () => texts[fam.focus]?.focus();
+  const styleBlock = (i) => {
+    const b = fam.blocks[i];
+    Object.assign(texts[i].style, lookCss(fam, b.look), { color: b.color, backgroundColor: b.bg });
+    Object.assign(texts[i].parentElement.style, { fontSize: `${b.size}px`, textAlign: b.align, lineHeight: b.lh || "normal" });
+  };
+  const drawBlocks = () => {
+    texts = fam.blocks.map((b, i) => h("span", {
+      className: "ed-text", contentEditable: "plaintext-only", spellcheck: false, textContent: b.text, "aria-label": BLOCK_KINDS[b.kind][0],
+      oninput: (e) => { b.text = e.target.innerText; },
+      onfocus: () => { if (fam.focus !== i) { fam.focus = i; drawFocus(); } },
+      onkeydown: (e) => {
+        if (e.key !== "Backspace" || b.text !== "" || fam.blocks.length === 1) return;
+        e.preventDefault();
+        fam.blocks.splice(i, 1);
+        fam.focus = Math.max(i - 1, 0);
+        drawBlocks();
+        focusText();
+      },
+    }));
+    blocksBox.replaceChildren(...texts.map((t, i) => h("div", { className: "ed-block", onclick: (e) => { if (e.target === e.currentTarget) t.focus(); } }, t)));
+    fam.blocks.forEach((_, i) => styleBlock(i));
+    drawFocus();
+  };
+
+  // Toolbar
+  const kind = h("select", { "aria-label": "Text kind",
+    onchange: () => { block().kind = kind.value; block().size = BLOCK_KINDS[kind.value][1]; update(); } },
+    Object.entries(BLOCK_KINDS).map(([k, [label]]) => h("option", { value: k, textContent: label })));
+  const sizes = [8, 12, 14, 16, 18, 20, 22, 24, 28, 32, 40, 64, 96, 120, 184, 280];
+  const size = h("select", { "aria-label": "Font size", onchange: () => setSize(Number(size.value)) });
+  const setSize = (px) => { block().size = Math.max(4, Math.min(400, px)); update(); };
+  // Static families: one entry per weight; the italic button picks the slope.
+  const weights = [];
+  fam.fonts.forEach((f, i) => { if (!weights.some((j) => (fam.fonts[j].weight ?? j) === (f.weight ?? i))) weights.push(i); });
+  const styleSel = variable ? null : h("select", { "aria-label": "Style", onchange: () => {
+    const rep = fam.fonts[Number(styleSel.value)];
+    const italic = isItalic(fam, block().look);
+    const i = fam.fonts.findIndex((f) => (f.weight ?? -1) === (rep.weight ?? -1) && f.italic === italic);
+    block().look = { font: i >= 0 ? i : Number(styleSel.value), coords: {} };
+    update();
+  } });
+  const italicBtn = hasItalic(fam) ? h("button", { className: "icon-btn", title: "Italic", onclick: () => {
+    setItalic(fam, block().look, !isItalic(fam, block().look));
+    update();
+  } }, icon("format_italic")) : null;
+  const palette = (prop, title, ic) => {
+    const btn = h("button", { className: "icon-btn", title, "aria-haspopup": "dialog" }, icon(ic));
+    btn.addEventListener("click", (e) => { e.stopPropagation(); openPalette(btn, prop); });
+    return btn;
+  };
+  const alignBtns = ["left", "center", "right", "justify"].map((a) => h("button", {
+    className: "icon-btn", title: `Align ${a}`, "data-align": a, onclick: () => { block().align = a; update(); },
+  }, icon(`format_align_${a}`)));
+  const lh = h("select", { "aria-label": "Line height", onchange: () => { block().lh = lh.value; update(); } },
+    LINE_HEIGHTS.map((v) => h("option", { value: v, textContent: v || "Default" })));
+  const sep = () => h("span", { className: "ed-sep" });
+  const bar = h("div", { className: "ed-bar" },
+    h("div", { className: "select ed-kind" }, kind, icon("arrow_drop_down")), sep(),
+    h("button", { className: "icon-btn ed-step", title: "Decrease font size", onclick: () => setSize(block().size - 1) }, icon("remove")),
+    h("div", { className: "ed-size" }, size),
+    h("button", { className: "icon-btn ed-step", title: "Increase font size", onclick: () => setSize(block().size + 1) }, icon("add")), sep(),
+    styleSel ? [h("div", { className: "select ed-style" }, styleSel, icon("arrow_drop_down")), sep()] : null,
+    italicBtn ? [italicBtn, sep()] : null,
+    palette("color", "Text colour", "format_color_text"), sep(),
+    palette("bg", "Highlight colour", "format_color_fill"), sep(),
+    alignBtns, sep(),
+    h("label", { className: "icon-btn ed-lh", title: "Line height" }, icon("format_line_spacing"), lh));
+
+  // Colour picker, shared by both colour buttons.
+  const pop = h("div", { className: "palette", role: "dialog", "aria-label": "Colour picker", hidden: true });
+  const openPalette = (btn, prop) => {
+    if (!pop.hidden && pop.dataset.prop === prop) { pop.hidden = true; return; }
+    pop.dataset.prop = prop;
+    const pick = (c) => { block()[prop] = c; pop.hidden = true; update(); };
+    const custom = h("input", { type: "color", value: block()[prop] || "#ffffff", oninput: () => { block()[prop] = custom.value; update(); } });
+    pop.replaceChildren(
+      h("div", { className: "palette-title" }, "Colour picker"),
+      h("div", { className: "palette-grid" }, PALETTE.map((c) => h("button", {
+        className: "dot" + (block()[prop] === c ? " on" : ""), title: c, style: { background: c }, onclick: () => pick(c) }))),
+      h("div", { className: "palette-title" }, "Custom"),
+      h("div", { className: "palette-foot" },
+        h("label", { className: "icon-btn", title: "Pick any colour" }, icon("add_circle"), custom),
+        h("button", { className: "btn text", onclick: () => pick("") }, "Default")));
+    pop.hidden = false;
+    const r = btn.getBoundingClientRect(), box = editor.getBoundingClientRect();
+    pop.style.left = `${Math.max(0, r.left - box.left - 120)}px`;
+    pop.style.top = `${r.bottom - box.top + 4}px`;
+  };
+  pop.addEventListener("click", (e) => e.stopPropagation());
+
+  // Variable axes (variable families only).
+  const axesBox = variable ? h("aside", { className: "axes-panel" }) : null;
+  const drawAxes = () => {
+    if (!axesBox) return;
+    const look = block().look;
+    const font = fam.fonts[look.font];
+    const base = defaultLook(fam);
+    const changed = isItalic(fam, look) || font.axes.some((a) => (look.coords[a.tag] ?? a.default) !== a.default);
+    const info = (tag) => h("button", { className: "icon-btn axis-info", title: AXIS_INFO[tag] || `The font's ${tag} axis.` }, icon("info"));
+    const rows = [];
+    if (hasItalic(fam)) {
+      const on = isItalic(fam, look);
+      rows.push(h("div", { className: "axis-head" }, h("span", {}, "Italic"), info("ital"),
+        h("button", { className: "switch" + (on ? " on" : ""), role: "switch", "aria-checked": String(on), "aria-label": "Italic",
+          onclick: () => { setItalic(fam, look, !on); update(); } }, h("span", { className: "knob" }, icon(on ? "check" : "remove")))));
+    }
+    for (const a of font.axes) {
+      if (a.tag === "ital" && hasItalic(fam)) continue;
+      const value = look.coords[a.tag] ?? a.default;
+      const named = a.tag === "wght" ? WEIGHTS : a.tag === "wdth" ? WIDTHS : null;
+      const stops = named
+        ? Object.keys(named).map(Number).filter((v) => v >= a.min && v <= a.max).map((v) => [v, `${named[v]} ${v}`])
+        : [...new Set([a.min, a.default, a.max])].map((v) => [v, `${round1(v)}`]);
+      const menu = h("select", { "aria-label": `${AXIS_NAMES[a.tag] || a.tag} presets`, onchange: () => {
+        look.coords[a.tag] = menu.value === "reset" ? a.default : Number(menu.value);
+        update();
+      } }, h("option", { value: "", textContent: `${round1(value)}`, hidden: true }),
+        stops.map(([v, label]) => h("option", { value: v, textContent: label })), h("option", { value: "reset", textContent: "Reset" }));
+      menu.value = "";
+      rows.push(h("div", { className: "axis-row" },
+        h("div", { className: "axis-head" }, h("span", {}, AXIS_NAMES[a.tag] || a.tag), info(a.tag),
+          h("label", { className: "axis-menu", title: "Presets" }, icon("list"), icon("arrow_drop_down"), menu)),
+        h("input", { type: "range", min: a.min, max: a.max, step: "any", value, "aria-label": AXIS_NAMES[a.tag] || a.tag,
+          oninput: (e) => { look.coords[a.tag] = Number(e.target.value); update({ axes: false }); } })));
+    }
+    axesBox.replaceChildren(
+      h("div", { className: "axes-title" }, h("span", {}, "Variable Axes"),
+        h("button", { className: "icon-btn", title: "Reset all axes", disabled: !changed,
+          onclick: () => { block().look = copyLook(base); update(); } }, icon("refresh"))),
+      ...rows);
+  };
+
+  // Styles used above
+  const usedBox = h("div", { className: "used-rows" });
+  const usedLabel = (b) => {
+    if (!variable) return [lookLabel(fam, b.look)];
+    const font = fam.fonts[b.look.font];
+    return [`Size: ${b.size}`, hasItalic(fam) ? `Italic: ${isItalic(fam, b.look) ? 1 : 0}` : null,
+      ...font.axes.filter((a) => !(a.tag === "ital" && hasItalic(fam))).reverse()
+        .map((a) => `${AXIS_NAMES[a.tag] || a.tag}: ${round1(b.look.coords[a.tag] ?? a.default)}`),
+      BLOCK_KINDS[b.kind][0]];
+  };
+  const drawUsed = () => usedBox.replaceChildren(...fam.blocks.map((b, i) => h("div", {
+    className: "used-row" + (i === fam.focus ? " focused" : ""), onclick: () => texts[i].focus() },
+    h("div", {}, usedLabel(b).filter(Boolean).map((t) => h("span", { textContent: t }))))));
+
+  // Redraw everything that shows the focused block's settings.
+  const drawFocus = () => {
+    const b = block();
+    blocksBox.querySelectorAll(".ed-block").forEach((el, i) => {
+      el.classList.toggle("focused", i === fam.focus);
+      if (i === fam.focus) el.append(addBtn);
+    });
+    kind.value = b.kind;
+    size.replaceChildren(...[...new Set([...sizes, b.size])].sort((x, y) => x - y).map((n) => h("option", { value: n, textContent: `${n}px` })));
+    size.value = b.size;
+    if (styleSel) {
+      styleSel.replaceChildren(...weights.map((i) => h("option", { value: i, textContent: styleLabel(fam, fam.fonts[i]).replace(/\s*italic$/i, "") })));
+      styleSel.value = weights.find((i) => (fam.fonts[i].weight ?? i) === (fam.fonts[b.look.font].weight ?? b.look.font)) ?? weights[0];
+    }
+    if (italicBtn) {
+      italicBtn.classList.toggle("on", isItalic(fam, b.look));
+      italicBtn.disabled = slopeTwin(fam, b.look, !isItalic(fam, b.look)) == null;
+    }
+    alignBtns.forEach((btn) => btn.classList.toggle("on", btn.dataset.align === b.align));
+    lh.value = b.lh;
+    drawAxes();
+    drawUsed();
+  };
+  const update = ({ axes = true } = {}) => {
+    styleBlock(fam.focus);
+    if (axes) drawFocus();
+    else drawUsed();
+  };
+
+  const editor = h("div", { className: "editor" }, bar, blocksBox,
+    h("div", { className: "used" }, h("div", { className: "used-title" }, "Styles used above"), usedBox), pop);
+  drawBlocks();
+  refreshers.push(drawFocus);
+  return h("div", { className: "playground" + (variable ? "" : " static") }, axesBox, editor);
+}
+
+function licenseView(fam) {
+  const n = fam.fonts.length;
+  const note = n > 1 ? `Applies to all ${n} styles. Fields you leave untouched keep each file's own value.` : "";
+  const labels = [...new Set(fam.fonts.map((f) => f.metadata.fs_type_label ?? "unknown"))];
+  return h("div", {},
+    h("div", { className: "panel" },
+      h("h3", { textContent: "Metadata" }), h("div", { className: "note", textContent: note }),
+      fieldGrid(META_FIELDS, fam.shared)[0]),
+    h("div", { className: "panel" },
+      h("h3", { textContent: "License" }),
+      h("div", { className: "note", textContent: "Editing these changes the text in the file, not your rights to the font." }),
+      fieldGrid(LICENSE_FIELDS, fam.shared)[0],
+      h("label", { className: "embed" },
+        h("input", { type: "checkbox", checked: fam.installable, disabled: fam.installableLocked,
+          onchange: (e) => { fam.installable = e.target.checked; } }),
+        `Installable (embedding: ${labels.length === 1 ? labels[0] : "mixed"})`)));
+}
+
+function glyphsView(fam, i) {
+  const font = current(fam);
+  const blockOf = (cp) => font.blocks.find((b) => b.code_points.includes(cp));
+  // Like Google's page: Basic Latin (else the first block) starts open, with "a" in the preview.
+  const firstBlock = font.blocks.find((b) => b.name === "Basic Latin") || font.blocks[0];
+  if (fam.openBlocks == null) fam.openBlocks = new Set(firstBlock ? [firstBlock.name] : []);
+  if (fam.glyph == null || !blockOf(fam.glyph)) {
+    const cps = firstBlock?.code_points || [];
+    fam.glyph = cps.includes(0x61) ? 0x61 : cps.find((cp) => cp > 0x20) ?? cps[0] ?? null;
   }
-  $("status").append(list);
-  for (const w of body.warnings || []) {
-    const warning = document.createElement("p");
-    warning.className = "warning";
-    warning.textContent = "Warning: " + w;
-    $("status").append(warning);
-  }
+  const big = h("div", { className: "big", style: fontCss(fam, font) });
+  const cp = h("div", { className: "cp" });
+  const drawInspector = () => {
+    const block = fam.glyph != null ? blockOf(fam.glyph) : null;
+    big.textContent = block ? String.fromCodePoint(fam.glyph) : "";
+    cp.textContent = block ? `${hex(fam.glyph)} · ${block.name}` : "No glyphs";
+  };
+  // Hovering a cell previews it (cells are not clickable); the last one hovered stays.
+  const cellsFor = (block) => h("div", { className: "cells", style: fontCss(fam, font) },
+    block.code_points.map((c) => h("div", {
+      className: c === fam.glyph ? "on" : "", title: hex(c), textContent: String.fromCodePoint(c),
+      onmouseenter: (e) => {
+        if (fam.glyph === c) return;
+        fam.glyph = c;
+        document.querySelectorAll(".cells .on").forEach((el) => el.classList.remove("on"));
+        e.currentTarget.classList.add("on");
+        drawInspector();
+      },
+    })));
+  const toggle = h("button", { className: "btn" });
+  const label = () => {
+    const open = blocks.every((b) => b.open);
+    toggle.replaceChildren(icon(open ? "remove" : "add"), open ? "Collapse all" : "Expand all");
+  };
+  // Open blocks are remembered per family, so they stay open across styles.
+  const blocks = font.blocks.map((block) => {
+    const d = h("details", { open: fam.openBlocks.has(block.name) },
+      h("summary", {}, h("span", { textContent: block.name }),
+        h("span", { className: "count-n", textContent: block.code_points.length }), icon("keyboard_arrow_down")));
+    const fill = () => { if (d.open && !d.querySelector(".cells")) d.append(cellsFor(block)); };
+    d.addEventListener("toggle", () => {
+      d.open ? fam.openBlocks.add(block.name) : fam.openBlocks.delete(block.name);
+      fill();
+      label();
+    });
+    fill();
+    return d;
+  });
+  toggle.addEventListener("click", () => { const open = !blocks.every((b) => b.open); for (const b of blocks) b.open = open; });
+  label();
+  drawInspector();
+  return h("div", { className: "glyphs-grid" },
+    h("div", {},
+      h("div", { className: "glyph-bar" },
+        styleChooser(fam, () => renderFamily(i, "glyphs"), { slider: false }), blocks.length > 1 ? toggle : null),
+      h("div", { className: "accordion" }, blocks)),
+    h("div", { className: "inspector" }, big, cp));
+}
+
+// ---------- guide & FAQ ----------
+// Static, authored copy (trusted HTML). Each section gets an id so #guide/<id> and #faq/<id> deep-link to it.
+const GUIDE = [
+  { id: "capture", title: "Capture a site's fonts", icon: "language", body: `
+    <p>Run msyf with the address of any web page:</p>
+    <pre><code>msyf https://example.com</code></pre>
+    <p>It opens the page in headless Google Chrome, waits for the network to go quiet, scrolls to the bottom and waits again,
+    then collects every font the page loaded: fonts from <code>@font-face</code> rules, fonts injected by scripts and fonts
+    embedded as <code>data:</code> URIs. When it's done, this page opens in your browser.</p>
+    <h3>Pages behind a cookie banner or a login</h3>
+    <p>Add <code>--headed</code> to see the browser. Accept the banner, sign in or click around until the text you care about
+    is on screen, then press Enter in the terminal to collect the fonts.</p>
+    <pre><code>msyf https://example.com --headed</code></pre>` },
+  { id: "browse", title: "Browse and preview", icon: "view_list", body: `
+    <p>The <b>Fonts</b> page shows one row per family, drawn in its own typeface. Switch between <b>Row</b> and <b>Grid</b> on the
+    right, and use the search bar to find a family by name.</p>
+    <p>Open <b>Filters</b> to:</p>
+    <ul>
+      <li>type your own preview text and set its size;</li>
+      <li>show only <b>Variable</b> or <b>Static</b> families;</li>
+      <li>keep families that cover a <b>character set</b>, such as Cyrillic or Greek;</li>
+      <li>require a minimum <b>number of styles</b>;</li>
+      <li>hide icon fonts or fonts that couldn't be read.</li>
+    </ul>
+    <p>If nothing matches, the page lists your active filters so you can remove them one at a time.</p>` },
+  { id: "inspect", title: "Inspect a family", icon: "type_specimen", body: `
+    <p>Click a family to open its page. The tabs bar stays in place while you scroll.</p>
+    <ul>
+      <li><b>Specimen</b>: a large editable sample; a type tester whose blocks each get their own kind, size, style, colours,
+      alignment and line height (variable fonts get an axes panel beside it); every style drawn in itself, including each named
+      weight of a variable font; and samples at display and text sizes.</li>
+      <li><b>License</b>: the font's metadata, its license text and its embedding permission.</li>
+      <li><b>Glyphs</b>: every character the font maps, grouped by Unicode block. Hover a glyph to see it large on the right.</li>
+    </ul>` },
+  { id: "rename", title: "Fix names and metadata", icon: "edit", body: `
+    <p>Fonts served on the web often carry stripped or scrambled names. msyf names them from the <code>@font-face</code> rule
+    and the file name when their own names are unusable, and you can change anything before saving.</p>
+    <ol>
+      <li>Click the family name at the top of its page and type a new one.</li>
+      <li>Under <b>Styles</b> on the Specimen tab, open <b>Edit names</b> to rename a style. The full and PostScript names are
+      derived for you; <b>Advanced names</b> lets you override them.</li>
+      <li>On the <b>License</b> tab, edit the version, designer, vendor, copyright and license fields. They apply to every style
+      of the family; fields you leave alone keep each file's own value.</li>
+    </ol>` },
+  { id: "license", title: "Licensing and embedding", icon: "article", body: `
+    <p>Saving a font doesn't give you the right to use it. The <b>License</b> tab shows what the file says about itself:
+    its copyright, license text and license URL.</p>
+    <p>The <b>Installable</b> box reflects the font's embedding permission (the OpenType <code>fsType</code> flag). Some desktop
+    apps refuse fonts marked as restricted; ticking it marks the saved copy as installable. It changes the file, not your
+    license, so only do it for fonts you're allowed to install.</p>` },
+  { id: "save", title: "Save your selection", icon: "download", body: `
+    <ol>
+      <li>Click <b>Get font</b> on each family you want. The bag in the top bar counts them.</li>
+      <li>Open the bag, choose <b>Desktop</b> (<code>.ttf</code> or <code>.otf</code>, for installing) or <b>Web</b> (WOFF2, for sites).</li>
+      <li>Click <b>Download all</b>. Files go into a folder named after the site, inside <code>--out</code>, your config's
+      <code>out_dir</code>, or <code>~/Downloads</code>.</li>
+    </ol>
+    <p>Fonts served as several <code>unicode-range</code> pieces are merged back into one file. Saving, or
+    <b>Cancel without saving</b>, ends the session; run msyf again to capture another site.</p>` },
+];
+
+const FAQ = [
+  { id: "general", title: "General", items: [
+    ["what", "What does Noodle Fonts do?", `<p>It loads a website in a browser on your computer, collects the fonts that page uses and
+      shows them here, so you can preview them, fix their names and save them for your desktop or the web.</p>`],
+    ["allowed", "Can I use the fonts I save?", `<p>Only if their license allows it. Most fonts on commercial sites are licensed to that site
+      alone. Open-source fonts, such as those under the <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License</a>,
+      can be used and redistributed under their terms. Check the License tab, and buy a license from the foundry when you need one.</p>`],
+    ["formats", "Which formats can I save?", `<p><b>Desktop</b> writes the font's native format: <code>.ttf</code> for TrueType outlines,
+      <code>.otf</code> for CFF outlines. <b>Web</b> writes WOFF2. You can set the default with <code>format</code> in
+      <code>~/.config/msyf/config.toml</code>.</p>`],
+    ["where", "Where are my fonts saved?", `<p>In a folder named after the site's domain, inside the folder you pass with
+      <code>--out</code>. Without it, msyf uses <code>out_dir</code> from your config, then <code>~/Downloads</code>.
+      The selection page shows the exact path.</p>`],
+  ]},
+  { id: "privacy", title: "Privacy", items: [
+    ["local", "Does anything leave my computer?", `<p>No. The site is loaded by a browser running on your machine, this page is served by
+      a local server that only listens on your computer, and fonts are written to your own folder. Nothing is uploaded.</p>`],
+    ["cookies", "Does msyf use my browser's logins?", `<p>No. Each run starts a fresh browser with no cookies or history. Use
+      <code>--headed</code> if you need to sign in first.</p>`],
+  ]},
+  { id: "troubleshooting", title: "Troubleshooting", items: [
+    ["missing", "Some fonts are missing", `<p>Some sites only load fonts after you interact: closing a cookie banner, signing in or
+      opening a menu. Run with <code>--headed</code>, do whatever reveals the text, then press Enter in the terminal.</p>`],
+    ["axes", "Why does a family have fewer styles or axes than the site shows?", `<p>msyf keeps the files the site actually
+      downloaded, nothing more. Type specimen sites often load a cut-down font with a single axis, and send other styles or axes only
+      as tiny files holding the letters of the preview you're looking at. Moving a slider on the site doesn't change that: the full
+      font is never sent.</p>`],
+    ["names", "Why do some fonts have odd names?", `<p>Web fonts are often served with their names stripped or replaced. msyf falls
+      back to the name in the site's <code>@font-face</code> rule and the font's URL, and groups styles that agree. If it still
+      gets a family wrong, open <a href="#debug">Debug</a> in the sidebar: it shows what each font was named from, and lets you group
+      fonts into one family and fix their style names.</p>`],
+    ["unreadable", "Why is a font listed as unreadable?", `<p>Its file couldn't be parsed: it may be damaged, encrypted or in an
+      unusual format. You can still add it with <b>+</b>; it's saved as the original file, untouched.</p>`],
+    ["glyphs", "Why are some characters missing from the Glyphs tab?", `<p>Sites often serve a subset that only contains the characters
+      they need, and the Glyphs tab shows what was captured. Glyphs that aren't mapped to a character, such as ligatures and
+      alternates, aren't listed either.</p>`],
+    ["chrome", "msyf says it can't find Chrome", `<p>Install Google Chrome, or run <code>uv run playwright install chromium</code>
+      and msyf will use that instead.</p>`],
+  ]},
+];
+
+// Contents list on the right; highlights the section in view.
+function tocFor(page, sections) {
+  return h("nav", { className: "toc", "aria-label": "On this page" },
+    sections.map((sec) => h("a", { href: `#${page}/${sec.id}`, "data-id": sec.id, textContent: sec.title })));
+}
+
+function syncToc() {
+  const links = document.querySelectorAll(".toc a");
+  if (!links.length) return;
+  let current = links[0].dataset.id;
+  for (const sec of document.querySelectorAll(".doc section")) if (sec.getBoundingClientRect().top < 160) current = sec.id;
+  // At the bottom of the page the last short section can't reach the top; mark it anyway.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = links[links.length - 1].dataset.id;
+  links.forEach((a) => a.classList.toggle("active", a.dataset.id === current));
+}
+window.addEventListener("scroll", syncToc, { passive: true });
+
+function renderGuide() {
+  const sections = GUIDE.map((g) => h("section", { id: g.id }, h("h2", { textContent: g.title }), h("div", { innerHTML: g.body })));
+  $("main").replaceChildren(
+    h("div", { className: "hero-banner" },
+      h("div", {}, h("h1", { textContent: "Guide" }),
+        h("p", { textContent: "Everything Noodle Fonts can do, from capturing the fonts on a page to saving clean, well-named files you can install or put on the web." })),
+      h("div", { className: "art", "aria-hidden": "true", textContent: "Ag" })),
+    h("div", { className: "browse" }, h("h2", { textContent: "Browse topics" })),
+    h("div", { className: "topics" }, GUIDE.map((g) =>
+      h("a", { className: "topic", href: `#guide/${g.id}` }, icon(g.icon), h("span", { textContent: g.title })))),
+    h("div", { className: "doc" }, h("div", {}, sections), tocFor("guide", GUIDE)));
+  syncToc();
+}
+
+function renderFaq() {
+  const sections = FAQ.map((sec) => h("section", { id: sec.id }, h("h2", { textContent: sec.title }),
+    h("dl", {}, sec.items.map(([id, q, a]) => [
+      h("dt", { id: `${sec.id}-${id}` }, q,
+        h("a", { className: "icon-link", href: `#faq/${sec.id}-${id}`, title: "Link to this question" }, icon("link"))),
+      h("dd", { innerHTML: a }),
+    ]))));
+  $("main").replaceChildren(h("h1", { className: "doc-title", textContent: "FAQ" }),
+    h("div", { className: "doc" }, h("div", {}, sections), tocFor("faq", FAQ)));
+  syncToc();
+}
+
+// ---------- debug ----------
+// Every captured font with the evidence it was named from (its own names, its
+// @font-face rule, its URL). Select fonts to group them into one family, or edit a
+// font's family and style in place; the rest of the app and the save follow.
+const debugSel = new Set();  // ids of the fonts ticked on the Debug page
+
+// The part of a URL that names the font: its last path segment that isn't a format word.
+function urlTail(url) {
+  if (url.startsWith("data:")) return "data: URL";
+  const parts = new URL(url).pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const named = [...parts].reverse().find((p) => !/^(woff2?|ttf|otf|eot|svg|font|fonts?)$/i.test(p)) ?? parts.at(-1) ?? url;
+  return named === parts.at(-1) ? named : `${named}/${parts.at(-1)}`;
+}
+
+function renderDebug() {
+  const count = h("span", { className: "debug-count" });
+  const name = h("input", { className: "pill-input", placeholder: "Family name", "aria-label": "Family to group into", list: "debug-families" });
+  const group = h("button", { className: "btn primary", onclick: () => {
+    const fonts = families.flatMap((f) => f.fonts).filter((f) => debugSel.has(f.id));
+    moveFonts(fonts, name.value);
+    debugSel.clear();
+    renderDebug();
+  } }, icon("category"), "Group");
+  const clear = h("button", { className: "btn text", onclick: () => { debugSel.clear(); renderDebug(); } }, "Clear");
+  const drawBar = () => {
+    count.textContent = debugSel.size ? `${debugSel.size} selected` : "Select fonts to group them";
+    group.disabled = !debugSel.size || !name.value.trim();
+    clear.hidden = !debugSel.size;
+  };
+  name.addEventListener("input", drawBar);
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !group.disabled) group.click(); });
+  $("subbar").replaceChildren(h("div", { className: "debug-bar" }, count, name, group, clear,
+    h("datalist", { id: "debug-families" }, families.map((f) => h("option", { value: nameOf(f) })))));
+
+  const evidence = (font) => {
+    const own = font.own_names;
+    const face = font.face;
+    return h("dl", { className: "evidence" },
+      h("dt", {}, "Own names"), h("dd", {}, own
+        ? [own.family, own.style, own.postscript].map((v) => h("code", { textContent: JSON.stringify(v ?? "") }))
+        : "used as they are"),
+      h("dt", {}, "@font-face"), h("dd", {}, face
+        ? [h("code", { textContent: JSON.stringify(face.family) }), ` weight ${face.weight}, ${face.style}`]
+        : "none (loaded by script)"),
+      h("dt", {}, "File"), h("dd", { title: font.source_urls.join("\n") }, h("code", { textContent: urlTail(font.source_urls[0]) }),
+        font.source_urls.length > 1 ? ` +${font.source_urls.length - 1} more` : ""));
+  };
+
+  const rows = families.map((fam) => {
+    const tick = (font) => h("input", { type: "checkbox", checked: debugSel.has(font.id), "aria-label": `Select ${styleLabel(fam, font)}`,
+      onchange: (e) => { e.target.checked ? debugSel.add(font.id) : debugSel.delete(font.id); drawHead(); drawBar(); } });
+    const all = h("input", { type: "checkbox", "aria-label": `Select every style of ${nameOf(fam)}`,
+      onchange: (e) => {
+        fam.fonts.forEach((f) => (e.target.checked ? debugSel.add(f.id) : debugSel.delete(f.id)));
+        boxes.forEach((b) => { b.checked = e.target.checked; });
+        drawBar();
+      } });
+    const drawHead = () => {
+      const n = fam.fonts.filter((f) => debugSel.has(f.id)).length;
+      all.checked = n === fam.fonts.length;
+      all.indeterminate = n > 0 && n < fam.fonts.length;
+    };
+    const boxes = [];
+    const fontRows = fam.fonts.map((font) => {
+      const s = fam.styles[font.id];
+      const box = tick(font);
+      boxes.push(box);
+      const look = { font: fam.fonts.indexOf(font), coords: Object.fromEntries(font.axes.map((a) => [a.tag, a.default])) };
+      return h("div", { className: "debug-row" + (font.names_deduced ? " deduced" : "") },
+        box,
+        h("div", { className: "debug-sample", style: lookCss(fam, look), textContent: font.icon ? "" : "Aa Gg 012" }),
+        h("input", { className: "debug-input", value: nameOf(fam), "aria-label": "Family", list: "debug-families",
+          onchange: (e) => { if (e.target.value.trim() && e.target.value.trim() !== nameOf(fam)) { moveFonts([font], e.target.value); renderDebug(); } } }),
+        h("input", { className: "debug-input", value: s.style || s.style0, placeholder: s.style0, "aria-label": "Style",
+          oninput: (e) => { s.style = e.target.value; } }),
+        h("div", { className: "debug-os2" }, `${font.weight ?? "?"}${font.italic ? " italic" : ""}`,
+          font.axes.length ? h("span", { className: "debug-flag" }, font.axes.map((a) => a.tag).join(" ")) : null,
+          font.names_deduced ? h("span", { className: "debug-flag warn", title: "The font's own names were unusable; these were read from the site" }, "deduced") : null),
+        evidence(font));
+    });
+    drawHead();
+    return h("section", { className: "debug-family" },
+      h("div", { className: "debug-head" }, all,
+        h("a", { href: `#family/${families.indexOf(fam)}`, textContent: nameOf(fam) }),
+        h("span", { textContent: `${fam.fonts.length} style${fam.fonts.length === 1 ? "" : "s"}` })),
+      fontRows);
+  });
+
+  const unreadable = errors.length ? h("section", { className: "debug-family" },
+    h("div", { className: "debug-head" }, h("span", {}, "Unreadable"), h("span", { textContent: `${errors.length}` })),
+    errors.map((font) => h("div", { className: "debug-row error" },
+      h("span"), h("code", { textContent: font.error }), h("span"), h("span"), h("span"),
+      h("dl", { className: "evidence" }, h("dt", {}, "File"), h("dd", { title: font.source_urls[0] }, h("code", { textContent: urlTail(font.source_urls[0]) })))))) : null;
+
+  $("main").replaceChildren(
+    h("h1", { className: "doc-title debug-title", textContent: "Debug" }),
+    h("p", { className: "debug-intro" }, `${families.reduce((n, f) => n + f.fonts.length, 0)} fonts in ${families.length} families. `,
+      "Each row shows what msyf read from the font, its ", h("code", {}, "@font-face"), " rule and its URL. ",
+      "Tick fonts and name a family to group them, or edit a family or style in place. Changes apply everywhere, including what you save."),
+    h("div", { className: "debug-cols" }, h("span"), h("span", {}, "Sample"), h("span", {}, "Family"), h("span", {}, "Style"),
+      h("span", {}, "Weight"), h("span", {}, "Evidence")),
+    ...rows, ...(unreadable ? [unreadable] : []));
+  drawBar();
+}
+
+// ---------- routing ----------
+// Renders the page for the current hash. Returns true when it scrolled to an anchor
+// (#guide/<id>, #faq/<id>), so the caller knows not to scroll back to the top.
+function route() {
+  if (!onList()) openFilters(false);
+  $("subbar").replaceChildren();
+  const m = location.hash.match(/^#family\/(\d+)(?:\/(specimen|license|glyphs))?$/);
+  const doc = location.hash.match(/^#(guide|faq)(?:\/([\w-]+))?$/);
+  const onSelection = location.hash === "#selection";
+  const onDebug = location.hash === "#debug";
+  const page = doc ? doc[1] : onSelection ? "bag" : onDebug ? "debug" : "fonts";
+  for (const id of ["fonts", "bag", "guide", "faq", "debug"]) $(`rail-${id}`).classList.toggle("active", id === page);
+  $("top-bag").classList.toggle("on", onSelection);
+  $("search").closest(".search").hidden = Boolean(m || doc || onSelection || onDebug);
+  if (m && families[Number(m[1])]) renderFamily(Number(m[1]), m[2] || "specimen");
+  else if (onSelection) renderSelection();
+  else if (onDebug) renderDebug();
+  else if (doc) (doc[1] === "guide" ? renderGuide : renderFaq)();
+  else renderList();
+  const target = doc?.[2] && document.getElementById(doc[2]);
+  if (target) { target.scrollIntoView(); syncToc(); }
+  return Boolean(target);
+}
+window.addEventListener("hashchange", () => { if (!route()) window.scrollTo(0, 0); });
+$("scrim").addEventListener("click", () => openFilters(false));
+document.addEventListener("click", () => document.querySelectorAll(".palette").forEach((p) => { p.hidden = true; }));
+
+// The server's port changes every run, so a saved choice only lasts for this session's origin;
+// otherwise follow the system theme.
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("msyf-theme", theme); } catch {}
+  $("theme").replaceChildren(icon(theme === "dark" ? "light_mode" : "dark_mode"));
+  $("theme").title = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+}
+setTheme(localStorage.getItem("msyf-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+$("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") openFilters(false); });
+$("search").addEventListener("input", (e) => {
+  ui.query = e.target.value.trim().toLowerCase();
+  if (location.hash && location.hash !== "#") location.hash = "";
+  else renderResults();
 });
+
+// The footer reuses the header's logo artwork.
+$("foot-about").prepend($("topbar-logo").querySelector(".wordmark").cloneNode(true));
+$("foot-bottom").prepend(h("span", {}, [...$("topbar-logo").querySelectorAll(".mark")].map((m) => m.cloneNode(true))));
+
+async function load() {
+  const state = await (await fetch("/api/fonts")).json();
+  ui.dest = state.dest;
+  ui.format = state.format;
+  for (const font of state.fonts) {
+    if (font.error) continue;
+    new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`).load()
+      .then((f) => document.fonts.add(f)).catch(() => {});
+  }
+  buildFamilies(state.fonts);
+  updateBadge();
+  route();
+}
 
 load();
 </script>

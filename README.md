@@ -9,11 +9,15 @@ msyf <url> [--out DIR] [--headed]
 msyf opens the page in headless Google Chrome, waits for the network to go
 idle, scrolls to the bottom and waits again, then captures every font it
 loaded (including JS-injected and `data:` URI fonts) and opens a local preview
-page. `--headed` shows the browser and waits for Enter, so you can get past
-cookie walls or logins first. Pick **Desktop** (native `.ttf`/`.otf`) or
-**Web** (WOFF2) and click **Save** to write the fonts into `--out` (default:
-config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. **Cancel**
-(or Ctrl-C) quits without saving. Fonts whose internal names are junk get
+page. It lists one row per family (as a list or a grid, with search and
+filters); click a family to open its page, with **Specimen** (samples, styles,
+name editing), **License** (metadata, license, embedding) and **Glyphs** (every
+mapped character) tabs. `--headed` shows the browser and waits for Enter, so you can get past
+cookie walls or logins first. Add the families you want to the selection with
+**Get font** on their page (unreadable fonts, which have no page, with **+**), then open the bag, pick **Desktop** (native
+`.ttf`/`.otf`) or **Web** (WOFF2) and click **Download all** to write them into
+`--out` (default: config `out_dir`, else `~/Downloads`), inside a `<domain>/`
+folder. **Cancel without saving** (or Ctrl-C) quits without saving. Fonts whose internal names are junk get
 names from their `@font-face` rule and URL.
 
 ## Config

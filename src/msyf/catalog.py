@@ -8,7 +8,7 @@ import tempfile
 from collections.abc import Collection, Iterable
 from dataclasses import astuple, dataclass, field
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from fontTools import unicodedata
 from fontTools.merge import Merger
@@ -74,6 +74,8 @@ class Entry:
     # True when the font's own names were junk and `names` came from its
     # @font-face rule and URL; `save` then writes them into the font.
     names_deduced: bool = False
+    own_names: Names | None = None  # the font's own names, kept when `names` were deduced
+    face: FontFace | None = None  # the @font-face rule that loaded it, if any
     error: str | None = None  # set when the bytes could not be parsed
     # Unicode-range subsets of one face, grouped into this entry and merged on
     # demand. Empty for an ordinary entry.
@@ -253,8 +255,10 @@ def build_catalog(url: str, captures: list[Capture]) -> Catalog:
         entries.append(entry)
         faces[entry_id] = best.face
     entries = _group_subsets(entries, faces, tempdir)
+    entries = _fold_partial_copies(entries)
     for entry in entries:
-        _deduce_names(entry, faces.get(entry.subsets[0].id if entry.subsets else entry.id))
+        entry.face = faces.get(entry.subsets[0].id if entry.subsets else entry.id)
+    _deduce_names(entries)
     return Catalog(url=url, entries=entries, tempdir=tempdir)
 
 
@@ -262,44 +266,141 @@ _WEIGHT_STYLES = {
     100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium",
     600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black",
 }
-_STYLE_WORDS = {w.lower() for w in _WEIGHT_STYLES.values()} | {
+# "extra light" -> "ExtraLight"
+_MODIFIERS = {"extra", "ultra", "semi", "demi"}
+_STYLE_WORDS = {w.lower() for w in _WEIGHT_STYLES.values()} | _MODIFIERS | {
     "italic", "oblique", "hairline", "book", "heavy", "ultralight", "demibold", "ultrabold",
+    "normal", "roman",
 }
+# Tokens that say nothing about the font: file formats, path words, "variable".
+_NOISE = {"woff2", "woff", "ttf", "otf", "eot", "svg", "font", "fonts", "webfont", "webfonts",
+          "file", "files", "download", "static", "assets", "variable", "vf"}
+_VERSION = re.compile(r"v?\d+")
+_HASH = re.compile(r"[0-9a-f]{16,}|(?=.*\d)(?=.*[a-zA-Z])[A-Za-z0-9]{20,}")
 
 
 def _usable(name: str | None) -> bool:
     return bool(name) and any(ch.isalnum() for ch in name)  # type: ignore[union-attr]
 
 
-def _deduce_names(entry: Entry, face: FontFace | None) -> None:
-    """Replace junk internal names (e.g. ".\x7f") with ones from the @font-face
-    rule and the URL filename, e.g. 'Px Grotesk' + Px-Grotesk-Thin-Italic.woff2
-    -> 'Px Grotesk' / 'Thin Italic'."""
-    if entry.error or _usable(entry.names.typographic_family or entry.names.family):
-        return
-    url = entry.source_urls[0]
-    stem = "" if url.startswith("data:") else Path(urlparse(url).path).stem
-    tokens = [t for t in re.split(r"[-_\s]+", stem) if t and not re.fullmatch(r"[0-9a-f]{16,}", t)]
-    if face and _usable(face.family):
-        family = face.family
-        words = family.lower().split()
-        rest = tokens[len(words):] if [t.lower() for t in tokens[: len(words)]] == words else []
-        style = " ".join(rest) or _css_style(face)
-    else:
-        cut = next((i for i, t in enumerate(tokens) if t.lower() in _STYLE_WORDS), len(tokens))
-        family = " ".join(tokens[:cut])
-        style = " ".join(tokens[cut:]) or "Regular"
-    if not family:
-        return
-    entry.names = Names(
-        family=family,
-        style=style,
-        full=f"{family} {style}",
-        postscript=f"{family}-{style}".replace(" ", ""),
-        typographic_family=family,
-        typographic_subfamily=style,
-    )
-    entry.names_deduced = True
+def _tokens(text: str) -> list[str]:
+    """Words of a name, without version numbers, hashes or format words."""
+    words = re.split(r"[-_\s.]+", text)
+    return [w for w in words if w and not _VERSION.fullmatch(w) and not _HASH.fullmatch(w)
+            and w.lower() not in _NOISE]
+
+
+def _split(tokens: list[str]) -> tuple[list[str], list[str]]:
+    """['acme', 'Grotesk', 'Bold', 'Italic'] -> (['acme', 'Grotesk'], ['Bold', 'Italic']).
+
+    The style is the trailing run of style words, so 'Gentium Book Plus Regular'
+    keeps its 'Book'."""
+    cut = len(tokens)
+    while cut > 0 and tokens[cut - 1].lower() in _STYLE_WORDS:
+        cut -= 1
+    return tokens[:cut], tokens[cut:]
+
+
+def _url_name(url: str) -> tuple[list[str], list[str]]:
+    """Family and style words from a font URL.
+
+    Takes the last path segment that names something, so ".../Px-Grotesk-Thin.woff2"
+    and ".../acme:fixture-grotesk::bold@1.1.0/woff2" both work. A segment split by
+    colons is read as fields (vendor:family::style): the family is the longest
+    field that isn't style words.
+    """
+    if url.startswith("data:"):
+        return [], []
+    for segment in reversed(urlparse(url).path.split("/")):
+        segment = re.sub(r"@[\w.]*$", "", unquote(segment))
+        segment = re.sub(r"\.(woff2?|ttf|otf|eot|svg)$", "", segment, flags=re.I)
+        fields = [_split(_tokens(f)) for f in segment.split(":")]
+        family = max((fam for fam, _ in fields), key=lambda f: len("".join(f)), default=[])
+        style = [w for _, st in fields for w in st]
+        if family or style:
+            return family, style
+    return [], []
+
+
+def _style_name(words: list[str]) -> str | None:
+    """['extra', 'light', 'italic'] -> 'ExtraLight Italic'; ['regular', 'italic'] -> 'Italic'."""
+    out: list[str] = []
+    for w in words:
+        if out and out[-1].lower() in _MODIFIERS:
+            out[-1] += w.capitalize()
+        else:
+            out.append(w if w[:1].isupper() else w.capitalize())
+    if len(out) > 1:
+        out = [w for w in out if w.lower() not in ("regular", "normal", "roman")]
+    return " ".join(out) or None
+
+
+def _family_name(words: list[str]) -> str:
+    """Words as written; all-lowercase ones (from URLs and slugs) get capitals."""
+    def cap(w: str) -> str:
+        if not w.islower():
+            return w
+        return w.upper() if re.fullmatch(r"[ivx]+", w) and len(w) > 1 else w.capitalize()
+    return " ".join(map(cap, words))
+
+
+def _deduce_names(entries: list[Entry]) -> None:
+    """Replace junk internal names (e.g. ".\x7f", "?") with ones read from each font's
+    @font-face rule and URL, e.g. 'Px Grotesk' + Px-Grotesk-Thin-Italic.woff2 ->
+    'Px Grotesk' / 'Thin Italic'.
+
+    The rule's family and the URL can disagree: some sites give every style its own
+    rule ("acme-grotesk-bold-1-1-0"), or an alias ("featured"). A rule's family that
+    contains the URL's (or is contained by it) is trimmed to the shorter; otherwise
+    the name more of the page's fonts share wins.
+    """
+    junk = [e for e in entries if not e.error and not _usable(e.names.typographic_family or e.names.family)]
+    guesses = []
+    for entry in junk:
+        face_family, face_style = _split(_tokens(entry.face.family)) if entry.face and _usable(entry.face.family) else ([], [])
+        url_family, url_style = _url_name(entry.source_urls[0])
+        guesses.append((entry, face_family, face_style, url_family, url_style))
+    key = lambda words: " ".join(words).lower()  # noqa: E731
+    votes: dict[str, int] = {}
+    for _, face_family, _, url_family, _ in guesses:
+        for words in {key(face_family), key(url_family)} - {""}:
+            votes[words] = votes.get(words, 0) + 1
+    for entry, face_family, face_style, url_family, url_style in guesses:
+        f, u = {w.lower() for w in face_family}, {w.lower() for w in url_family}
+        if not u or (f and (f <= u or u <= f) and len(face_family) <= len(url_family)):
+            family = face_family
+        elif not f or f <= u or u <= f:
+            family = url_family
+        else:
+            family = url_family if votes[key(url_family)] > votes[key(face_family)] else face_family
+        if not family:
+            continue
+        style = (_style_name(url_style) or _style_name(face_style)
+                 or _os2_style(entry) or (_css_style(entry.face) if entry.face else "Regular"))
+        name = _family_name(family)
+        entry.own_names = entry.names
+        entry.names = Names(
+            family=name,
+            style=style,
+            full=f"{name} {style}",
+            postscript=f"{name}-{style}".replace(" ", ""),
+            typographic_family=name,
+            typographic_subfamily=style,
+        )
+        entry.names_deduced = True
+
+
+def _os2_style(entry: Entry) -> str | None:
+    """'Bold Italic' from the font's own OS/2 weight class and italic bit. A variable
+    font spans its weights, so it's just Regular or Italic."""
+    if entry.axes:
+        return "Italic" if entry.italic else "Regular"
+    if entry.weight is None:
+        return None
+    weight = min(_WEIGHT_STYLES, key=lambda w: abs(w - entry.weight))  # type: ignore[operator]
+    if entry.italic:
+        return "Italic" if weight == 400 else f"{_WEIGHT_STYLES[weight]} Italic"
+    return _WEIGHT_STYLES[weight]
 
 
 def _css_style(face: FontFace) -> str:
@@ -362,6 +463,40 @@ def _group_subsets(
         if new is not None:
             result.append(new)
     return result
+
+
+def _fold_partial_copies(entries: list[Entry]) -> list[Entry]:
+    """Drop entries that are a smaller cut of another captured font.
+
+    Sites that preview text (Google Fonts specimens, for one) load the face
+    they show plus tiny files holding only the glyphs of a sample string.
+    When a font's names, version, axes and outlines kind match another's and
+    its characters are all covered by it, the bigger one stands for both.
+    """
+
+    def key(e: Entry) -> tuple:
+        axes = tuple(astuple(a) for a in e.axes)
+        return (astuple(e.names), e.metadata.version, axes, e.flavour, e.weight, e.italic)
+
+    def coverage(e: Entry) -> set[int]:
+        return {cp for b in e.blocks for cp in b.code_points}
+
+    readable = [e for e in entries if e.error is None]
+    dropped: set[str] = set()
+    for small in sorted(readable, key=lambda e: len(coverage(e))):
+        cps = coverage(small)
+        big = next(
+            (
+                e for e in readable
+                if e is not small and e.id not in dropped and key(e) == key(small)
+                and len(coverage(e)) > len(cps) and cps <= coverage(e)
+            ),
+            None,
+        )
+        if big is not None:
+            big.source_urls += [u for u in small.source_urls if u not in big.source_urls]
+            dropped.add(small.id)
+    return [e for e in entries if e.id not in dropped]
 
 
 def _parse_unicode_range(text: str) -> list[tuple[int, int]]:

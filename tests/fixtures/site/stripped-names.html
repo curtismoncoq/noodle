@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>msyf fixture: stripped names, one @font-face family per style</title>
+<style>
+  /* Like typographer.com: the fonts' own names are empty, each style gets its own
+     @font-face family (one of them a "featured" alias, all declared weight 400), and
+     the URL path says vendor:family::style@version, ending in a bare /woff2. */
+  @font-face { font-family: 'acme-fixture-grotesk-regular-1-1-0';
+    src: url(/by-query/1/fonts/acme:fixture-grotesk::regular@1.1.0/woff2?file=Stripped-Regular.woff2) format('woff2'); }
+  @font-face { font-family: 'acme-fixture-grotesk-bold-italic-1-1-0';
+    src: url(/by-query/1/fonts/acme:fixture-grotesk::bold-italic@1.1.0/woff2?file=Stripped-BoldItalic.woff2) format('woff2'); }
+  @font-face { font-family: 'featured';
+    src: url(/by-query/1/fonts/acme:fixture-grotesk::semi-bold@1.1.0/woff2?file=Stripped-SemiBold.woff2) format('woff2'); }
+  .a { font-family: 'acme-fixture-grotesk-regular-1-1-0'; }
+  .b { font-family: 'acme-fixture-grotesk-bold-italic-1-1-0'; }
+  .c { font-family: 'featured'; }
+</style>
+</head>
+<body>
+<p class="a">Regular</p>
+<p class="b">Bold italic</p>
+<p class="c">Featured</p>
+<script>
+  // Loaded from script with no @font-face rule.
+  new FontFace("x", "url(/by-query/1/fonts/acme:fixture-grotesk::black@1.1.0/woff2?file=Stripped-Black.woff2)")
+    .load().then((f) => document.fonts.add(f));
+</script>
+</body>
+</html>
