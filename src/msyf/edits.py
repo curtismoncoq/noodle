@@ -15,14 +15,6 @@ from fontTools.ttLib import TTFont
 
 from .catalog import Names
 
-NAME_FIELDS = (
-    "family",
-    "style",
-    "full",
-    "postscript",
-    "typographic_family",
-    "typographic_subfamily",
-)
 METADATA_NAME_IDS = {
     "copyright": 0,
     "version": 5,
@@ -30,6 +22,13 @@ METADATA_NAME_IDS = {
     "designer": 9,
     "license": 13,
     "license_url": 14,
+}
+
+_OVERRIDE_NAME_IDS = {
+    "full": 4,
+    "postscript": 6,
+    "typographic_family": 16,
+    "typographic_subfamily": 17,
 }
 
 
@@ -71,8 +70,12 @@ def legacy_names(family: str, style: str) -> tuple[str, str]:
 
 
 def apply_edits(font: TTFont, names: Names, edits: dict) -> None:
-    if any(edits.get(f) for f in NAME_FIELDS):
+    if edits.get("family") or edits.get("style"):
         _apply_names(font, final_names(names, edits))
+    else:  # overrides alone leave the other names as they are
+        for field, name_id in _OVERRIDE_NAME_IDS.items():
+            if edits.get(field):
+                _set_name(font, name_id, edits[field])
     for field, name_id in METADATA_NAME_IDS.items():
         if field in edits:
             _set_name(font, name_id, edits[field])

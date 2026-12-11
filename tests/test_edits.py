@@ -127,3 +127,10 @@ def test_catalog_entry_reports_editable_metadata(fixture_site):
     assert meta.vendor == "rsms"
     assert meta.vendor_id == "RSMS"
     assert meta.copyright == "Copyright 2016 The Inter Project Authors"
+
+
+def test_name_override_alone_sets_only_that_record(fixture_site, tmp_path):
+    original = Path(__file__).parent / "fixtures/fonts/Inter-Regular.woff2"
+    path = _save_one(fixture_site, tmp_path, {"postscript": "Custom-PS"})
+
+    assert _names(path) == _names(original) | {6: "Custom-PS"}
