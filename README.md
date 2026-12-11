@@ -1,29 +1,126 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="120" alt="Noodle logo">
+
 # noodle
 
-Grab, preview and save the fonts a website loads.
+**Grab, preview, edit and save the fonts a website loads.**
+
+[![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab.svg)](.python-version)
+
+**[Install](#installation)** &nbsp;•&nbsp;
+**[Getting started](#getting-started)** &nbsp;•&nbsp;
+**[Features](#features)** &nbsp;•&nbsp;
+**[How it works](docs/how-it-works.md)** &nbsp;•&nbsp;
+**[Contributing](docs/contributing.md)** &nbsp;•&nbsp;
+**[Changelog](CHANGELOG.md)**
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.jpg">
+  <img src="docs/images/list-light.jpg" alt="The Noodle Fonts page listing the families a website loaded">
+</picture>
+
+## Introduction
+
+noodle opens a website in Google Chrome, collects every font it loads,
+including fonts injected by JavaScript and `data:` URIs, and opens
+**Noodle Fonts**, a local page styled after Google Fonts. There you can browse
+the families, try them out, fix their names and save the ones you want as
+desktop (`.ttf`/`.otf`) or web (WOFF2) files.
+
+Websites often serve fonts split into subsets, renamed, stripped of their
+names or with each style in its own family. noodle merges the subsets back
+together and works out sensible family and style names, so what you save
+installs cleanly.
+
+## Installation
+
+You need [uv](https://docs.astral.sh/uv/) and Google Chrome.
+
+```sh
+git clone https://github.com/curtismoncoq/noodle
+cd noodle
+uv tool install .        # puts `noodle` on your PATH
+```
+
+Without Chrome, run `uv run playwright install chromium` and noodle will use
+that instead.
+
+## Getting started
+
+Run `noodle` with no arguments and it asks for the website, whether to show the
+browser first and where to save:
+
+<img src="docs/images/cli.png" width="720" alt="noodle asking for a website, whether to show the browser and where to save">
+
+Or pass everything at once:
 
 ```sh
 noodle <url> [--out DIR] [--headed]
-noodle                    # asks for the website, whether to show the browser, and where to save
 ```
 
-`https://` is added when the address has no scheme, so `noodle example.com` works.
+- `https://` is added when the address has no scheme, so `noodle example.com` works.
+- `--headed` shows the browser and waits for Enter, so you can get past cookie
+  walls or logins first.
+- `--out` sets where fonts are saved (default: config `out_dir`, else
+  `~/Downloads`). They go in a folder named after the site.
 
-noodle opens the page in headless Google Chrome, waits for the network to go
-idle, scrolls to the bottom and waits again, then captures every font it
-loaded (including JS-injected and `data:` URI fonts) and opens a local preview
-page. It lists one row per family (as a list or a grid, with search and
-filters); click a family to open its page, with **Specimen** (samples, styles,
-name editing), **License** (metadata, license, embedding) and **Glyphs** (every
-mapped character) tabs. `--headed` shows the browser and waits for Enter, so you can get past
-cookie walls or logins first. Add the families you want to the selection with
-**Get font** on their page (unreadable fonts, which have no page, with **+**), then open the bag, pick **Desktop** (native
-`.ttf`/`.otf`) or **Web** (WOFF2) and click **Download all** to write them into
-`--out` (default: config `out_dir`, else `~/Downloads`), inside a `<domain>/`
-folder. **Cancel without saving** (or Ctrl-C) quits without saving. Fonts whose internal names are junk get
-names from their `@font-face` rule and URL.
+On the page, add the families you want with **Get font**, open the bag, pick
+**Desktop** or **Web** and click **Download all**. **Cancel without saving**
+(or Ctrl-C) quits without writing anything.
 
-## Config
+## Features
+
+### Capture everything
+
+noodle waits for the network to go idle, scrolls to the bottom and waits again,
+so lazily loaded fonts are caught too. It records the `@font-face` rule behind
+each file, which helps it name fonts whose own names are missing.
+
+### Specimen and type tester
+
+Each family has a specimen page with an editable type tester, size samples and
+a list of styles. Variable fonts get a **Variable Axes** panel with sliders, an
+Italic toggle and named-weight styles.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/specimen-dark.jpg">
+  <img src="docs/images/specimen-light.jpg" alt="The specimen page of a variable font, with the type tester and Variable Axes panel">
+</picture>
+
+### Glyphs, license and metadata
+
+The **Glyphs** tab shows every mapped character. The **License** tab shows the
+font's metadata, license and embedding permissions, and lets you edit them
+before saving.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/glyphs-dark.jpg">
+  <img src="docs/images/glyphs-light.jpg" alt="The Glyphs tab">
+</picture>
+
+### Names that make sense
+
+When a font's internal names are junk, noodle deduces them from its
+`@font-face` rule and URL, voting across the whole family. The **Debug** page
+shows the evidence for every font and lets you regroup fonts into families and
+rename styles by hand.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/debug-dark.jpg">
+  <img src="docs/images/debug-light.jpg" alt="The Debug page, showing each font's names, @font-face rule and file">
+</picture>
+
+### Clean files
+
+Subsets are merged back into one file, and every name record is rewritten from
+the family and style you settled on, so the fonts install as one family.
+
+## Configuration
 
 `~/.config/noodle/config.toml` is optional:
 
@@ -32,47 +129,20 @@ out_dir = "~/Fonts"   # used when --out isn't given (default ~/Downloads)
 format = "web"        # "desktop" (default) or "web": where the Save toggle starts
 ```
 
-## Install
+## Status
 
-Requires [uv](https://docs.astral.sh/uv/) and Google Chrome.
+noodle is a personal project and still experimental. It works well on the
+sites it has been tried on, but naming is heuristic and some fonts will need a
+fix on the Debug page. Only save fonts you are allowed to use: check each
+font's license on its **License** tab.
 
-```sh
-uv tool install -e .     # puts `noodle` on your PATH; local edits apply immediately
-```
+## Contributing
 
-Without Chrome, run `uv run playwright install chromium`; noodle falls back to it.
+See [docs/contributing.md](docs/contributing.md) for setup, the project layout
+and how tests work, and [docs/how-it-works.md](docs/how-it-works.md) for the
+pipeline from capture to saved file.
 
-## Develop
+## License
 
-```sh
-uv sync                  # create .venv with dev dependencies
-uv run pytest            # tests (they drive headless Chrome)
-uv run mypy              # type check
-uv run noodle <url>        # run from the checkout
-```
-
-### Layout
-
-`scan(url, headed=False) -> Catalog` and
-`save(catalog, selection, edits, format, dest) -> list[Path]` (exported from
-`noodle`) are the core API and the only tested interface. Everything else is a
-thin adapter.
-
-| Module | Role |
-| --- | --- |
-| `src/noodle/capture.py` | Drive Chrome with Playwright; collect font responses and the `@font-face` rules that declared them |
-| `src/noodle/catalog.py` | `Catalog` / `Entry` / `Names`; parse captured bytes with fontTools; group unicode-range subsets |
-| `src/noodle/scan.py` | `scan()`: capture, then build the catalog |
-| `src/noodle/save.py` | `save()`: merge subset groups, convert, name and write files |
-| `src/noodle/edits.py` | Apply `save` edits: derived names (IDs 1/2/4/6/16/17), metadata and license fields, embedding flag (`fs_type`) |
-| `src/noodle/config.py` | Resolve destination and default format |
-| `src/noodle/server.py` | Preview HTTP server (`/`, `/api/fonts`, `/fonts/<id>`, `/api/save`) |
-| `src/noodle/static/index.html` | Preview page (vanilla HTML/JS, no build step) |
-| `src/noodle/cli.py` | `noodle` console entry point |
-
-### Tests
-
-Tests live in `tests/` and use the session-scoped `fixture_site` fixture
-(`tests/conftest.py`). It serves `tests/fixtures/site/` from a temp directory,
-with `tests/fixtures/fonts/` mounted at `/fonts/`, and yields the base URL.
-Fixture fonts must be open-licensed and checked in with their license file.
+noodle is released under the [MIT License](LICENSE). Fonts you save keep their
+own licenses.
