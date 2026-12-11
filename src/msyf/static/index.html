@@ -306,9 +306,26 @@
   details.edit { margin-top: 8px; }
   details.edit details { margin-top: 12px; }
 
-  .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 16px; }
-  .size-sample .cap { color: var(--dim); font-size: 13px; margin-bottom: 4px; }
-  .size-sample p { margin: 0 0 24px; line-height: 1.25; }
+  /* Sizes, after Google's: an outlined style menu and an Italic box over two columns of samples. */
+  .sizes-bar { display: flex; align-items: center; gap: 16px; margin-top: 32px; }
+  .select.outlined select { width: auto; field-sizing: content; background: none; border: 1px solid var(--line); border-radius: 24px; padding: 0 40px 0 16px; }
+  .select.outlined select:hover { background: var(--hover); }
+  .select.outlined .icon { right: 12px; color: var(--text); }
+  .checkbox { display: inline-flex; align-items: center; height: 40px; gap: 10px; padding-right: 8px; font-size: 14px; line-height: 20px; color: var(--muted); cursor: pointer; }
+  .checkbox input { position: absolute; opacity: 0; pointer-events: none; }
+  .checkbox .box { display: grid; place-items: center; width: 18px; height: 18px; margin: 11px 0 11px 11px; border: 2px solid var(--line); border-radius: 2px;
+    transition: background .15s, border-color .15s, box-shadow .15s; }
+  .checkbox .box .icon { font-size: 16px; color: var(--on-accent); opacity: 0; font-variation-settings: "FILL" 0, "GRAD" 200, "ROND" 0; }
+  .checkbox:hover .box { box-shadow: 0 0 0 11px var(--hover); }
+  .checkbox input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .checkbox input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .checkbox input:checked + .box .icon { opacity: 1; }
+  .checkbox:has(input:disabled) { opacity: .38; cursor: default; }
+  .checkbox:has(input:disabled) .box { box-shadow: none; }
+  .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 24px; }
+  .size-sample { margin-bottom: 24px; }
+  .size-sample .cap { color: var(--muted); font-size: 14px; line-height: 20px; }
+  .size-sample p { margin: 0; padding-top: 8px; line-height: normal; white-space: pre-line; overflow-wrap: anywhere; }
 
   .fields { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; margin-top: 12px; font-size: 14px; max-width: 760px; }
   .fields label { color: var(--dim); }
@@ -500,12 +517,13 @@ const TESTER = [
   "Pack my box with five dozen liquor jugs. The five boxing wizards jump quickly. 0123456789",
 ];
 const SIZES = [[48, 36, 32], [21, 16]];
+// Articles of the Universal Declaration of Human Rights, as on Google's specimens.
 const SIZE_TEXT = {
-  48: "Letters are things, not pictures of things",
-  36: "Whitespace is an active element, not a passive background",
-  32: "The details are not the details; they make the design",
-  21: "Readability is the ease with which a reader can understand a written text. A well-set paragraph lets the eye glide from line to line without noticing the effort.",
-  16: "Body sizes are where a typeface earns its keep. Spacing, rhythm and contrast matter more here than at display sizes, because the reader stays for paragraphs, not for a single headline. Pack my box with five dozen liquor jugs.",
+  48: "Whereas a common understanding of these rights and freedoms is",
+  36: "No one shall be held in slavery or servitude; slavery and the slave trade shall be prohibited in all their forms.",
+  32: "Everyone has the right to an effective remedy by the competent national tribunals for acts violating the fundamental rights granted him by the constitution or by law.",
+  21: "No one shall be subjected to arbitrary arrest, detention or exile.\nEveryone is entitled in full equality to a fair and public hearing by an independent and impartial tribunal, in the determination of his rights and obligations and of any criminal charge against him.\nNo one shall be subjected to arbitrary interference with his privacy, family, home or correspondence, nor to attacks upon his honour and reputation. Everyone has the right to the protection of the law against such interference or attacks.",
+  16: "Everyone has the right to freedom of thought, conscience and religion; this right includes freedom to change his religion or belief, and freedom, either alone or in community with others and in public or private, to manifest his religion or belief in teaching, practice, worship and observance.\nEveryone has the right to freedom of opinion and expression; this right includes freedom to hold opinions without interference and to seek, receive and impart information and ideas through any media and regardless of frontiers.\nEveryone has the right to rest and leisure, including reasonable limitation of working hours and periodic holidays with pay.",
 };
 // Guide cards above the font list: external references for what the editor touches.
 const GUIDES = [
@@ -1088,8 +1106,8 @@ const WIDTHS = { 50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 
 const BLOCK_KINDS = { h1: ["Heading 1", 28], h2: ["Heading 2", 22], h3: ["Heading 3", 18], p: ["Normal text", 16] };
 const EDITOR_TEXT = [
   ["h1", HERO],
-  ["h2", "No one shall be subjected to arbitrary arrest, detention or exile.\nEveryone is entitled in full equality to a fair and public hearing by an independent and impartial tribunal, in the determination of his rights and obligations and of any criminal charge against him.\nNo one shall be subjected to arbitrary interference with his privacy, family, home or correspondence, nor to attacks upon his honour and reputation. Everyone has the right to the protection of the law against such interference or attacks."],
-  ["h3", "Everyone has the right to freedom of thought, conscience and religion; this right includes freedom to change his religion or belief, and freedom, either alone or in community with others and in public or private, to manifest his religion or belief in teaching, practice, worship and observance.\nEveryone has the right to freedom of opinion and expression; this right includes freedom to hold opinions without interference and to seek, receive and impart information and ideas through any media and regardless of frontiers.\nEveryone has the right to rest and leisure, including reasonable limitation of working hours and periodic holidays with pay."],
+  ["h2", SIZE_TEXT[21]],
+  ["h3", SIZE_TEXT[16]],
 ];
 const LINE_HEIGHTS = ["", "1", "1.15", "1.25", "1.5", "1.75", "2"];
 // Google Docs' palette: greys, brights, then six tints and shades of each bright.
@@ -1170,7 +1188,6 @@ function familyLooks(fam) {
 // ---------- specimen ----------
 function specimenView(fam) {
   const looks = familyLooks(fam);
-  fam.sizeLook ??= Math.max(looks.findIndex((l) => lookLabel(fam, l) === lookLabel(fam, defaultLook(fam))), 0);
   const hero = h("div", { className: "hero", contentEditable: "true", spellcheck: false, textContent: HERO, style: lookCss(fam, defaultLook(fam)) });
 
   // Styles: every style drawn in itself. A file's name editor sits on the row of its own default style.
@@ -1207,26 +1224,37 @@ function specimenView(fam) {
         h("details", {}, h("summary", { textContent: "Advanced names" }), overrideGrid)));
   });
 
-  // Sizes: one chosen style at display and text sizes.
-  const sizeSelect = h("select", { "aria-label": "Style for the size samples" },
-    looks.map((l, i) => h("option", { value: i, textContent: lookLabel(fam, l) })));
-  sizeSelect.value = fam.sizeLook;
+  // Sizes: one style at display and text sizes, picked like Google's: a weight menu and an Italic box.
+  const base = (l) => lookLabel(fam, l).replace(/\s*italic$/i, "");
+  const uprights = looks.filter((l) => !isItalic(fam, l));
+  const choices = uprights.length ? uprights : looks;
+  const twin = (l, italic) => looks.find((x) => base(x) === base(l) && isItalic(fam, x) === italic);
+  fam.sizeChoice ??= Math.max(choices.findIndex((l) => base(l) === base(defaultLook(fam))), 0);
+  fam.sizeItalic ??= false;
+  const sizeSelect = h("select", { "aria-label": "Style for the size samples" });
+  const italicBox = h("input", { type: "checkbox" });
   const sized = [];
   const drawSizes = () => {
-    const look = looks[fam.sizeLook];
+    sizeSelect.replaceChildren(...choices.map((l, i) => h("option", { value: i, textContent: base(l) })));
+    sizeSelect.value = fam.sizeChoice;
+    const chosen = choices[fam.sizeChoice];
+    const look = twin(chosen, fam.sizeItalic) || chosen;
+    italicBox.checked = isItalic(fam, look);
+    italicBox.disabled = !twin(chosen, !isItalic(fam, look));
     for (const [cap, p, px] of sized) {
       cap.textContent = `${lookLabel(fam, look)} at ${px}px`;
       Object.assign(p.style, lookCss(fam, look), { fontSize: `${px}px` });
     }
   };
-  sizeSelect.addEventListener("change", () => { fam.sizeLook = Number(sizeSelect.value); drawSizes(); });
+  sizeSelect.addEventListener("change", () => { fam.sizeChoice = Number(sizeSelect.value); drawSizes(); });
+  italicBox.addEventListener("change", () => { fam.sizeItalic = italicBox.checked; drawSizes(); });
   const sizeCols = SIZES.map((col) => h("div", {}, col.map((px) => {
     const cap = h("div", { className: "cap" });
     const p = h("p", { textContent: SIZE_TEXT[px] });
     sized.push([cap, p, px]);
     return h("div", { className: "size-sample" }, cap, p);
   })));
-  refreshers.push(() => { looks.forEach((l, i) => { sizeSelect.options[i].textContent = lookLabel(fam, l); }); drawSizes(); });
+  refreshers.push(drawSizes);
   drawSizes();
 
   return h("div", {},
@@ -1235,8 +1263,9 @@ function specimenView(fam) {
     h("h2", { textContent: "Styles" }),
     previewToolbar(() => refreshSamples(HERO)),
     styleRows,
-    h("h2", { textContent: "Sizes" }),
-    h("div", { className: "toolbar" }, selectBox(sizeSelect)),
+    h("div", { className: "sizes-bar" },
+      h("div", { className: "select outlined" }, sizeSelect, icon("arrow_drop_down")),
+      h("label", { className: "checkbox" }, italicBox, h("span", { className: "box" }, icon("check")), "Italic")),
     h("div", { className: "sizes" }, sizeCols));
 }
 
