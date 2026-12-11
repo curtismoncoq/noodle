@@ -46,3 +46,9 @@ def test_missing_chrome_hint_prints_a_runnable_install_command(fixture_site, mon
         scan(f"{fixture_site}/index.html")
 
     assert "'/Applications/My Tools/python3' -m playwright install chromium" in str(excinfo.value)
+
+
+def test_page_without_a_body_is_scanned(fixture_site):
+    with scan(f"{fixture_site}/no-body.svg") as catalog:
+        [entry] = catalog.entries
+        assert entry.names.family == "Inter"

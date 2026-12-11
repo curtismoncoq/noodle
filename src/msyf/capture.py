@@ -179,7 +179,7 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
             except PlaywrightError as e:
                 raise MsyfError(f"Could not load {url}: {str(e).splitlines()[0]}") from e
             _wait_for_network_idle(page, activity)
-            page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            page.evaluate("window.scrollTo(0, document.body?.scrollHeight ?? 0)")
             activity["last"] = time.monotonic()  # give lazy loaders time to start
             _wait_for_network_idle(page, activity)
             if headed:
