@@ -9,7 +9,9 @@ msyf <url> [--out DIR] [--headed]
 msyf opens the page in headless Google Chrome, waits for the network to go
 idle, scrolls to the bottom and waits again, then captures every font it
 loaded (including JS-injected and `data:` URI fonts) and opens a local preview
-page. `--headed` shows the browser and waits for Enter, so you can get past
+page. It lists one row per family; click a family to open its page, with
+**Specimen** (samples, styles, name editing), **License** (metadata, license,
+embedding) and **Glyphs** (every mapped character) tabs. `--headed` shows the browser and waits for Enter, so you can get past
 cookie walls or logins first. Pick **Desktop** (native `.ttf`/`.otf`) or
 **Web** (WOFF2) and click **Save** to write the fonts into `--out` (default:
 config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. **Cancel**
