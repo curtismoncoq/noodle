@@ -146,7 +146,7 @@ def _parse(entry: Entry) -> None:
             version=get(5),
             designer=get(9),
             vendor=get(8),
-            vendor_id=font["OS/2"].achVendID.strip() if "OS/2" in font else None,
+            vendor_id=font["OS/2"].achVendID.rstrip("\x00 ") if "OS/2" in font else None,
             copyright=get(0),
             license=get(13),
             license_url=get(14),

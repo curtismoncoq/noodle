@@ -146,3 +146,8 @@ def test_os2_edits_are_skipped_for_a_font_without_os2(fixture_site, tmp_path):
     font = TTFont(path)
     assert "OS/2" not in font
     assert font["name"].getDebugName(9) == "Jane Designer"
+
+
+def test_vendor_id_padded_with_nul_bytes_is_reported_without_them(fixture_site):
+    with scan(f"{fixture_site}/vendor-nul.html") as catalog:
+        assert catalog.entries[0].metadata.vendor_id == "AB"

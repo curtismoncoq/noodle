@@ -15,3 +15,4 @@
 | `InterVariable-subset-{A,B}.woff2` | `InterVariable.woff2` above, split with `pyftsubset --layout-features='' --flavor=woff2` into U+0020–003F and U+0020, U+0040–005F (no GDEF, so fontTools' `Merger` would "succeed" and drop `fvar`); used by `site/variable-subsets.html` | SIL OFL 1.1, `InterVariable-LICENSE.txt` |
 | `Inter-BadCmap.woff2` | `Inter-Regular.woff2` above, with every `cmap` encoding record's subtable offset set to 0xFFFFFF by fontTools (the table directory and `name` still read fine; decompiling `cmap` fails); used by `site/bad-cmap.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
 | `Inter-NoOS2.woff2` | `Inter-Regular.woff2` above, with the `OS/2` table deleted by fontTools; used by `site/no-os2.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
+| `Inter-VendorNul.woff2` | `Inter-Regular.woff2` above, with OS/2 `achVendID` set to `AB\0\0` by fontTools; used by `site/vendor-nul.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
