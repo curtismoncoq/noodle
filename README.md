@@ -56,7 +56,7 @@ thin adapter.
 | `src/msyf/catalog.py` | `Catalog` / `Entry` / `Names`; parse captured bytes with fontTools; group unicode-range subsets |
 | `src/msyf/scan.py` | `scan()`: capture, then build the catalog |
 | `src/msyf/save.py` | `save()`: merge subset groups, convert, name and write files |
-| `src/msyf/edits.py` | Apply `save` edits: derived names (IDs 1/2/4/6/16/17) and metadata fields |
+| `src/msyf/edits.py` | Apply `save` edits: derived names (IDs 1/2/4/6/16/17), metadata and license fields, embedding flag (`fs_type`) |
 | `src/msyf/config.py` | Resolve destination and default format |
 | `src/msyf/server.py` | Preview HTTP server (`/`, `/api/fonts`, `/fonts/<id>`, `/api/save`) |
 | `src/msyf/static/index.html` | Preview page (vanilla HTML/JS, no build step) |

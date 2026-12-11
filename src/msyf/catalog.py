@@ -49,6 +49,10 @@ class Metadata:
     vendor: str | None = None
     vendor_id: str | None = None  # OS/2 achVendID
     copyright: str | None = None
+    license: str | None = None
+    license_url: str | None = None
+    fs_type: int | None = None  # OS/2 embedding flag; 0 = installable
+    fs_type_label: str | None = None
 
 
 @dataclass
@@ -142,11 +146,26 @@ def _parse(entry: Entry) -> None:
         vendor=get(8),
         vendor_id=font["OS/2"].achVendID.strip() if "OS/2" in font else None,
         copyright=get(0),
+        license=get(13),
+        license_url=get(14),
     )
+    if "OS/2" in font:
+        entry.metadata.fs_type = font["OS/2"].fsType
+        entry.metadata.fs_type_label = fs_type_label(font["OS/2"].fsType)
     if "glyf" in font:
         entry.flavour = "truetype"
     elif "CFF " in font or "CFF2" in font:
         entry.flavour = "cff"
+
+
+_FS_TYPE_USAGE = {0: "Installable", 2: "Restricted", 4: "Preview & Print", 8: "Editable"}
+_FS_TYPE_FLAGS = {0x100: "no subsetting", 0x200: "bitmap only"}
+
+
+def fs_type_label(fs_type: int) -> str:
+    """Human label for an OS/2 fsType, e.g. 0x104 -> "Preview & Print, no subsetting"."""
+    usage = _FS_TYPE_USAGE.get(fs_type & 0xF, f"Unknown ({fs_type & 0xF})")
+    return ", ".join([usage] + [label for bit, label in _FS_TYPE_FLAGS.items() if fs_type & bit])
 
 
 def _blocks(cmap: dict[int, str]) -> list[Block]:

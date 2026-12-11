@@ -5,7 +5,8 @@ an empty string removes a metadata record.
 
 Name fields: `family` and `style` drive the derived names; `full`, `postscript`,
 `typographic_family` and `typographic_subfamily` override them.
-Metadata fields: the keys of `METADATA_NAME_IDS`, plus `vendor_id` (OS/2).
+Metadata fields: the keys of `METADATA_NAME_IDS`, plus `vendor_id` and `fs_type`
+(OS/2; the embedding flag as an integer or its decimal string, "0" = installable).
 """
 
 from dataclasses import dataclass
@@ -22,7 +23,14 @@ NAME_FIELDS = (
     "typographic_family",
     "typographic_subfamily",
 )
-METADATA_NAME_IDS = {"copyright": 0, "version": 5, "vendor": 8, "designer": 9}
+METADATA_NAME_IDS = {
+    "copyright": 0,
+    "version": 5,
+    "vendor": 8,
+    "designer": 9,
+    "license": 13,
+    "license_url": 14,
+}
 
 
 @dataclass
@@ -70,6 +78,8 @@ def apply_edits(font: TTFont, names: Names, edits: dict) -> None:
             _set_name(font, name_id, edits[field])
     if "vendor_id" in edits:
         font["OS/2"].achVendID = edits["vendor_id"][:4].ljust(4)
+    if "fs_type" in edits:
+        font["OS/2"].fsType = int(edits["fs_type"])
 
 
 def _apply_names(font: TTFont, final: FinalNames) -> None:

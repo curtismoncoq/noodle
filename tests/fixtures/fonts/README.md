@@ -11,3 +11,4 @@
 | `Inter-Regular-subset-{A,B,C}.woff2` | `Inter-Regular.woff2` above, split with `pyftsubset --layout-features='*' --flavor=woff2` into U+0020–003F, U+0040–005F and U+0060–007E (B and C also keep U+0020, as Google Fonts subsets do); used by `site/subsets.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
 | `Corrupt.woff2` | Hand-made: a `wOF2` signature followed by text, so it can't be parsed (unparseable-capture fixture) | No font content |
 | `Inter-Injected.woff2`, `Inter-Lazy.woff2`, and the `data:` URI in `site/discovery.css` | `Inter-Regular.woff2` above, subset with `pyftsubset --unicodes=… --layout-features='*' --flavor=woff2` to U+0030–0039, U+0041–005A and U+0061–007A respectively | SIL OFL 1.1, `Inter-LICENSE.txt` |
+| `Inter-Regular-fsType.woff2` | `Inter-Regular.woff2` above, with OS/2 `fsType` set to `0x0104` (Preview & Print, no subsetting) by fontTools; used by `site/license.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
