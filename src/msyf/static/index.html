@@ -27,6 +27,9 @@
   .fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 13px; }
   .fields label { color: #666; }
   .fields input, .fields textarea { font: inherit; padding: 3px 6px; min-width: 0; }
+  .license { border: 1px solid #eee; border-radius: 6px; margin: 8px 0 0; padding: 4px 8px 8px; font-size: 13px; }
+  .license legend { color: #666; font-size: 12px; }
+  .embed { display: block; margin-top: 6px; color: #444; }
   .derived { color: #666; font-size: 12px; margin-top: 4px; }
   details { margin-top: 8px; font-size: 13px; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
@@ -76,6 +79,10 @@ const META_FIELDS = [
   ["vendor_id", "Vendor ID", { maxLength: 4 }],
   ["copyright", "Copyright", { multiline: true }],
 ];
+const LICENSE_FIELDS = [
+  ["license", "License", { multiline: true }],
+  ["license_url", "License URL"],
+];
 
 function derive(family, style) {
   return {
@@ -119,6 +126,20 @@ function editor(font, title) {
   advanced.append(summary, overrideGrid);
   const [metaGrid, meta] = fieldGrid(META_FIELDS);
   for (const [key] of META_FIELDS) meta[key].value = font.metadata[key] ?? "";
+  const license = document.createElement("fieldset");
+  license.className = "license";
+  const legend = document.createElement("legend");
+  legend.textContent = "License";
+  const [licenseGrid, lic] = fieldGrid(LICENSE_FIELDS);
+  for (const [key] of LICENSE_FIELDS) lic[key].value = font.metadata[key] ?? "";
+  const embed = document.createElement("label");
+  embed.className = "embed";
+  const installable = document.createElement("input");
+  installable.type = "checkbox";
+  installable.checked = font.metadata.fs_type === 0;
+  installable.disabled = font.metadata.fs_type == null || font.metadata.fs_type === 0;
+  embed.append(installable, ` Installable (embedding: ${font.metadata.fs_type_label ?? "unknown"})`);
+  license.append(legend, licenseGrid, embed);
 
   const update = () => {
     const d = derive(names.family.value, names.style.value);
@@ -141,9 +162,13 @@ function editor(font, title) {
     for (const [key] of META_FIELDS) {
       if (meta[key].value !== (font.metadata[key] ?? "")) out[key] = meta[key].value;
     }
+    for (const [key] of LICENSE_FIELDS) {
+      if (lic[key].value !== (font.metadata[key] ?? "")) out[key] = lic[key].value;
+    }
+    if (installable.checked && font.metadata.fs_type !== 0) out.fs_type = "0";
     return out;
   };
-  wrap.append(nameGrid, derived, advanced, metaGrid);
+  wrap.append(nameGrid, derived, advanced, metaGrid, license);
   return wrap;
 }
 
