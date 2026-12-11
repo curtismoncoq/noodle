@@ -5,7 +5,7 @@ import io
 import sys
 import webbrowser
 
-from .config import DEFAULT_FORMAT, resolve_dest
+from .config import resolve
 from .errors import MsyfError
 from .scan import scan
 from .server import PreviewServer
@@ -14,7 +14,7 @@ from .server import PreviewServer
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="msyf", description="Grab a website's fonts.")
     parser.add_argument("url")
-    parser.add_argument("--out", help="folder to save into (default ~/Downloads)")
+    parser.add_argument("--out", help="folder to save into (default: config out_dir, else ~/Downloads)")
     parser.add_argument("--headed", action="store_true", help="show the browser")
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
@@ -22,12 +22,13 @@ def main(argv: list[str] | None = None) -> int:
 
     catalog = None
     try:
+        settings = resolve(args.url, args.out)
         print(f"Scanning {args.url} …")
         catalog = scan(args.url, headed=args.headed)
         print(f"Found {len(catalog.entries)} font(s).")
         if not catalog.entries:
             return 0
-        server = PreviewServer(catalog, resolve_dest(args.url, args.out), DEFAULT_FORMAT)
+        server = PreviewServer(catalog, settings.dest, settings.format)
         server.start()
         try:
             print(f"Preview: {server.url}  (Ctrl-C to cancel)")
