@@ -237,6 +237,7 @@ function familyCard(fonts) {
     const advanced = document.createElement("details");
     const summary = document.createElement("summary");
     summary.textContent = "Advanced names";
+    advanced.dataset.key = "advanced";
     const [overrideGrid, overrides] = fieldGrid(NAME_OVERRIDES);
     advanced.append(summary, overrideGrid);
     pane.append(meta, sample);
@@ -279,9 +280,23 @@ function familyCard(fonts) {
   const showTitle = () => { title.textContent = fam.family.value || family0; };
   fam.family.addEventListener("input", showTitle);
   showTitle();
-  const show = () => panes.forEach((p, i) => {
-    p.pane.hidden = p.extra.hidden = i !== chooser.selectedIndex;
-  });
+  let current = 0;
+  const show = () => {
+    const next = chooser.selectedIndex;
+    if (next !== current) {
+      // Carry open dropdowns (Advanced names, glyph blocks) over to the new style.
+      const keyed = (extra) => [...extra.querySelectorAll("details[data-key]")];
+      const open = new Set(keyed(panes[current].extra).filter((d) => d.open).map((d) => d.dataset.key));
+      for (const d of keyed(panes[next].extra)) d.open = open.has(d.dataset.key);
+      const toggle = panes[next].extra.querySelector(".toggle-all");
+      if (toggle) {
+        const blocks = [...panes[next].extra.querySelectorAll(".blocks > details")];
+        toggle.textContent = blocks.every((d) => d.open) ? "Collapse all glyphs" : "Expand all glyphs";
+      }
+      current = next;
+    }
+    panes.forEach((p, i) => { p.pane.hidden = p.extra.hidden = i !== next; });
+  };
   chooser.addEventListener("change", () => { slider.value = chooser.selectedIndex; show(); });
   slider.addEventListener("input", () => { chooser.selectedIndex = Number(slider.value); show(); });
   show();
@@ -356,6 +371,7 @@ function glyphTable(font) {
   }
   for (const block of font.blocks) {
     const details = document.createElement("details");
+    details.dataset.key = "block:" + block.name;  // matched across a family's styles
     const summary = document.createElement("summary");
     summary.textContent = `${block.name} (${block.code_points.length})`;
     details.append(summary);
