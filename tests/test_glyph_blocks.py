@@ -1,4 +1,4 @@
-from msyf import scan
+from noodle import scan
 
 
 def test_entry_groups_mapped_code_points_by_unicode_block(fixture_site):

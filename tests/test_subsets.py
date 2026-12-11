@@ -3,7 +3,7 @@
 import pytest
 from fontTools.ttLib import TTFont
 
-from msyf import MsyfWarning, save, scan
+from noodle import NoodleWarning, save, scan
 from conftest import FIXTURES
 
 SUBSETS = ["A", "B", "C"]
@@ -52,7 +52,7 @@ def test_save_falls_back_to_separate_subset_files_when_merge_fails(
 
     with scan(f"{fixture_site}/subsets.html") as catalog:
         ids = [e.id for e in catalog.entries]
-        with pytest.warns(MsyfWarning, match="merge exploded"):
+        with pytest.warns(NoodleWarning, match="merge exploded"):
             paths = save(catalog, selection=ids, edits={}, format="desktop", dest=tmp_path)
 
     assert paths == [
@@ -72,7 +72,7 @@ def test_variable_subsets_are_saved_separately_and_stay_variable(fixture_site, t
     with scan(f"{fixture_site}/variable-subsets.html") as catalog:
         [entry] = catalog.entries
         assert len(entry.subsets) == 2
-        with pytest.warns(MsyfWarning):
+        with pytest.warns(NoodleWarning):
             paths = save(catalog, selection=[entry.id], edits={}, format="desktop", dest=tmp_path)
 
     assert len(paths) == 2

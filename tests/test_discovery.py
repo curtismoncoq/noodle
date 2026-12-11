@@ -1,4 +1,4 @@
-from msyf import scan
+from noodle import scan
 
 
 def test_scan_captures_font_injected_by_js(fixture_site):

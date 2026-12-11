@@ -1,6 +1,6 @@
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
+from noodle import save, scan
 
 
 def test_save_web_writes_woff2_for_truetype_font(fixture_site, tmp_path):

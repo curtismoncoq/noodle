@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
+from noodle import save, scan
 
 
 def _save_one(fixture_site: str, dest: Path, edits: dict) -> Path:

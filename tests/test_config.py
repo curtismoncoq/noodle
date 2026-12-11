@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from msyf import MsyfError
-from msyf.config import resolve
+from noodle import NoodleError
+from noodle.config import resolve
 
 URL = "https://www.example.com/fonts"
 
@@ -16,7 +16,7 @@ def home(tmp_path, monkeypatch):
 
 
 def write_config(home: Path, text: str) -> None:
-    path = home / ".config" / "msyf" / "config.toml"
+    path = home / ".config" / "noodle" / "config.toml"
     path.parent.mkdir(parents=True)
     path.write_text(text)
 
@@ -60,7 +60,7 @@ def test_config_format_web_is_the_default_format(home):
 def test_invalid_config_raises_a_one_line_error(home, text, message):
     write_config(home, text)
 
-    with pytest.raises(MsyfError) as excinfo:
+    with pytest.raises(NoodleError) as excinfo:
         resolve(URL)
 
     assert message in str(excinfo.value)
@@ -68,11 +68,11 @@ def test_invalid_config_raises_a_one_line_error(home, text, message):
 
 
 def test_config_with_invalid_utf8_raises_a_one_line_error(home):
-    path = home / ".config" / "msyf" / "config.toml"
+    path = home / ".config" / "noodle" / "config.toml"
     path.parent.mkdir(parents=True)
     path.write_bytes(b'out_dir = "~/Fonts\xff"\n')
 
-    with pytest.raises(MsyfError) as excinfo:
+    with pytest.raises(NoodleError) as excinfo:
         resolve(URL)
 
     assert "config.toml" in str(excinfo.value)

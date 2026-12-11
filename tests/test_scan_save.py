@@ -1,6 +1,6 @@
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
+from noodle import save, scan
 
 
 def test_scan_finds_font_with_names_and_flavour(fixture_site):

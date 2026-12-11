@@ -1,8 +1,8 @@
 import pytest
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
-from msyf.catalog import Axis
+from noodle import save, scan
+from noodle.catalog import Axis
 
 INTER_AXES = [
     Axis(tag="opsz", min=14.0, default=14.0, max=32.0),

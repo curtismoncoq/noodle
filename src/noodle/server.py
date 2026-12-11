@@ -13,7 +13,7 @@ from importlib import resources
 from pathlib import Path
 
 from .catalog import Catalog, Entry
-from .errors import MsyfWarning
+from .errors import NoodleWarning
 from .save import save
 
 PAGE_FONTS = ("NoodleSansFlex-Regular.ttf", "NoodleSymbols-Regular.ttf")
@@ -70,13 +70,13 @@ class PreviewServer:
 
             def do_GET(self):
                 if self.path == "/":
-                    page = resources.files("msyf").joinpath("static/index.html").read_bytes()
+                    page = resources.files("noodle").joinpath("static/index.html").read_bytes()
                     self._send(200, page, "text/html; charset=utf-8")
                 elif self.path.startswith("/static/fonts/"):
                     name = self.path.removeprefix("/static/fonts/")
                     if name not in PAGE_FONTS:
                         return self._json({"error": "not found"}, 404)
-                    data = resources.files("msyf").joinpath("static/fonts", name).read_bytes()
+                    data = resources.files("noodle").joinpath("static/fonts", name).read_bytes()
                     self._send(200, data, "font/ttf")
                 elif self.path == "/api/fonts":
                     self._json(
@@ -111,7 +111,7 @@ class PreviewServer:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 try:
                     with warnings.catch_warnings(record=True) as caught:
-                        warnings.simplefilter("always", MsyfWarning)
+                        warnings.simplefilter("always", NoodleWarning)
                         paths = save(
                             server.catalog,
                             selection=body.get("selection", []),
@@ -124,7 +124,7 @@ class PreviewServer:
                     return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
                 server.saved_paths = paths
                 server.saved_warnings = [
-                    str(w.message) for w in caught if issubclass(w.category, MsyfWarning)
+                    str(w.message) for w in caught if issubclass(w.category, NoodleWarning)
                 ]
                 self._json(
                     {"paths": [str(p) for p in paths], "warnings": server.saved_warnings}

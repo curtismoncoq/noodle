@@ -1,5 +1,5 @@
 [project]
-name = "msyf"
+name = "noodle"
 version = "0.1.0"
 description = "Grab, preview, edit and save a website's fonts"
 readme = "README.md"
@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-msyf = "msyf.cli:main"
+noodle = "noodle.cli:main"
 
 [build-system]
 requires = ["hatchling"]

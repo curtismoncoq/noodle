@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `curtismoncoq/msyf`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for `curtismoncoq/noodle`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

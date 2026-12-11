@@ -1,6 +1,6 @@
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
+from noodle import save, scan
 
 
 def test_same_face_in_several_formats_collapses_to_one_woff2_entry(fixture_site):
