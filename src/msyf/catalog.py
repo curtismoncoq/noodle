@@ -253,6 +253,7 @@ def build_catalog(url: str, captures: list[Capture]) -> Catalog:
         entries.append(entry)
         faces[entry_id] = best.face
     entries = _group_subsets(entries, faces, tempdir)
+    entries = _fold_partial_copies(entries)
     for entry in entries:
         _deduce_names(entry, faces.get(entry.subsets[0].id if entry.subsets else entry.id))
     return Catalog(url=url, entries=entries, tempdir=tempdir)
@@ -362,6 +363,40 @@ def _group_subsets(
         if new is not None:
             result.append(new)
     return result
+
+
+def _fold_partial_copies(entries: list[Entry]) -> list[Entry]:
+    """Drop entries that are a smaller cut of another captured font.
+
+    Sites that preview text (Google Fonts specimens, for one) load the face
+    they show plus tiny files holding only the glyphs of a sample string.
+    When a font's names, version, axes and outlines kind match another's and
+    its characters are all covered by it, the bigger one stands for both.
+    """
+
+    def key(e: Entry) -> tuple:
+        axes = tuple(astuple(a) for a in e.axes)
+        return (astuple(e.names), e.metadata.version, axes, e.flavour, e.weight, e.italic)
+
+    def coverage(e: Entry) -> set[int]:
+        return {cp for b in e.blocks for cp in b.code_points}
+
+    readable = [e for e in entries if e.error is None]
+    dropped: set[str] = set()
+    for small in sorted(readable, key=lambda e: len(coverage(e))):
+        cps = coverage(small)
+        big = next(
+            (
+                e for e in readable
+                if e is not small and e.id not in dropped and key(e) == key(small)
+                and len(coverage(e)) > len(cps) and cps <= coverage(e)
+            ),
+            None,
+        )
+        if big is not None:
+            big.source_urls += [u for u in small.source_urls if u not in big.source_urls]
+            dropped.add(small.id)
+    return [e for e in entries if e.id not in dropped]
 
 
 def _parse_unicode_range(text: str) -> list[tuple[int, int]]:

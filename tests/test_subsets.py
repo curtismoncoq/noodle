@@ -77,3 +77,13 @@ def test_variable_subsets_are_saved_separately_and_stay_variable(fixture_site, t
 
     assert len(paths) == 2
     assert all("fvar" in TTFont(p) for p in paths)
+
+
+def test_a_partial_copy_of_a_captured_face_folds_into_it(fixture_site):
+    with scan(f"{fixture_site}/partial-copies.html") as catalog:
+        [entry] = catalog.entries
+        assert entry.source_urls == [
+            f"{fixture_site}/fonts/InterVariable.woff2",
+            f"{fixture_site}/fonts/InterVariable-subset-A.woff2",
+        ]
+        assert len(entry.blocks[0].code_points) == 95
