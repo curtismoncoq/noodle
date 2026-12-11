@@ -11,9 +11,9 @@ from typing import Any
 from urllib.parse import urlparse
 
 from .errors import MsyfError
+from .save import FORMATS
 
 DEFAULT_FORMAT = "desktop"
-FORMATS = ("desktop", "web")
 
 
 @dataclass(frozen=True)

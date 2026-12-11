@@ -4,6 +4,7 @@ import hashlib
 import io
 import shutil
 import tempfile
+from collections.abc import Collection, Iterable
 from dataclasses import astuple, dataclass, field
 from pathlib import Path
 
@@ -118,6 +119,11 @@ def _is_private_use(code_point: int) -> bool:
     )
 
 
+def _is_icon(code_points: Collection[int]) -> bool:
+    """Most of the mapped code points are in a Private Use Area."""
+    return sum(map(_is_private_use, code_points)) * 2 > len(code_points)
+
+
 def _parse(entry: Entry) -> None:
     """Fill in the entry from its font, or set `error` and leave the rest empty."""
     try:
@@ -165,7 +171,7 @@ def _parse(entry: Entry) -> None:
     entry.names = names
     entry.blocks = _blocks(cmap)
     entry.axes = axes
-    entry.icon = sum(map(_is_private_use, cmap)) * 2 > len(cmap)
+    entry.icon = _is_icon(cmap)
     entry.metadata = metadata
     entry.flavour = flavour
 
@@ -180,9 +186,9 @@ def fs_type_label(fs_type: int) -> str:
     return ", ".join([usage] + [label for bit, label in _FS_TYPE_FLAGS.items() if fs_type & bit])
 
 
-def _blocks(cmap: dict[int, str]) -> list[Block]:
+def _blocks(code_points: Iterable[int]) -> list[Block]:
     blocks: list[Block] = []
-    for cp in sorted(cmap):
+    for cp in sorted(code_points):
         name = unicodedata.block(chr(cp))
         if not blocks or blocks[-1].name != name:
             blocks.append(Block(name, []))
@@ -247,19 +253,18 @@ def _group_subsets(
     each declares a unicode-range. Ranges may overlap (Google Fonts subsets
     all claim the space, for one). A group takes the place of its first member.
     """
-    groups: dict[tuple, list[tuple[Entry, list[tuple[int, int]]]]] = {}
+    groups: dict[tuple, list[Entry]] = {}
     for entry in entries:
         face = faces[entry.id]
         if entry.error is None and face is not None and face.unicode_range:
             key = (face.family.lower(), face.weight, face.style, astuple(entry.names), entry.flavour)
             try:
-                ranges = _parse_unicode_range(face.unicode_range)
+                _parse_unicode_range(face.unicode_range)
             except ValueError:
                 continue  # malformed unicode-range: leave the entry ungrouped
-            groups.setdefault(key, []).append((entry, ranges))
+            groups.setdefault(key, []).append(entry)
     replaced: dict[str, Entry | None] = {}
-    for group_members in groups.values():
-        members = [m for m, _ in group_members]
+    for members in groups.values():
         if len(members) < 2:
             continue
         group_id = hashlib.sha256("".join(m.id for m in members).encode()).hexdigest()[:12]
@@ -274,9 +279,9 @@ def _group_subsets(
             subsets=members,
         )
         # Coverage from the members' cmaps, so scanning never has to merge.
-        cmap = dict.fromkeys((cp for m in members for b in m.blocks for cp in b.code_points), "")
-        group.blocks = _blocks(cmap)
-        group.icon = sum(map(_is_private_use, cmap)) * 2 > len(cmap)
+        code_points = {cp for m in members for b in m.blocks for cp in b.code_points}
+        group.blocks = _blocks(code_points)
+        group.icon = _is_icon(code_points)
         replaced[members[0].id] = group
         replaced.update({m.id: None for m in members[1:]})
     result = []
