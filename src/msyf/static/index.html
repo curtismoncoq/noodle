@@ -144,7 +144,15 @@ function editor(font, title) {
 
   const update = () => {
     // Blank falls back to the original, as `final_names` does when saving.
-    const d = derive(names.family.value || family0, names.style.value || style0);
+    const family = names.family.value || family0;
+    const style = names.style.value || style0;
+    const derivedNames = derive(family, style);
+    // Saving re-derives names only after a Family/Style edit; until then the
+    // font keeps its own records, so preview those.
+    const renamed = family !== family0 || style !== style0;
+    const d = renamed ? derivedNames : Object.fromEntries(
+      Object.entries(derivedNames).map(([k, v]) => [k, font.names[k] || v]),
+    );
     for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = d[key];
     const full = overrides.full.value || d.full;
     const ps = overrides.postscript.value || d.postscript;

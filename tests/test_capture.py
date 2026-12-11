@@ -52,3 +52,8 @@ def test_page_without_a_body_is_scanned(fixture_site):
     with scan(f"{fixture_site}/no-body.svg") as catalog:
         [entry] = catalog.entries
         assert entry.names.family == "Inter"
+
+
+def test_json_body_true_is_not_captured_as_a_font(fixture_site):
+    with scan(f"{fixture_site}/json-true.html") as catalog:
+        assert catalog.entries == []

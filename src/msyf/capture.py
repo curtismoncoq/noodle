@@ -9,12 +9,15 @@ from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Request
 from playwright.sync_api import sync_playwright
 
 from .errors import MsyfError
 
 FONT_EXTENSIONS = (".woff2", ".woff", ".ttf", ".otf")
-FONT_MAGIC = (b"wOF2", b"wOFF", b"\x00\x01\x00\x00", b"OTTO", b"true")
+# Signatures sniffed in non-font responses. Apple's legacy "true" tag is left
+# out: it also matches a JSON body of `true`.
+FONT_MAGIC = (b"wOF2", b"wOFF", b"\x00\x01\x00\x00", b"OTTO")
 # Resource types never sniffed for font bytes.
 _NOT_FONT_TYPES = {"stylesheet", "document", "script", "image"}
 IDLE_MS = 500  # the network counts as idle after this long with nothing in flight
@@ -171,6 +174,10 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
                     responses.append(r)  # kept only if its bytes look like a font
 
             page.on("response", on_response)
+            # Only completed bodies are sniffed: body() on a still-open stream
+            # (e.g. EventSource) would block forever.
+            finished: set[Request] = set()
+            page.on("requestfinished", finished.add)
             _disable_cache(page)
             activity = _track_network(page)
             data_urls = _track_data_url_fonts(page)
@@ -190,8 +197,11 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
                 try:
                     if not r.ok:
                         continue
+                    is_font = _is_font(r)
+                    if not is_font and r.request not in finished:
+                        continue
                     data = r.body()
-                    if _is_font(r) or data[:4] in FONT_MAGIC:
+                    if is_font or data[:4] in FONT_MAGIC:
                         captures.append(Capture(url=r.url, data=data, face=_face_for(r, faces)))
                 except PlaywrightError:
                     pass  # body no longer available (e.g. redirect); skip
