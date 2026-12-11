@@ -143,7 +143,8 @@ function editor(font, title) {
   license.append(legend, licenseGrid, embed);
 
   const update = () => {
-    const d = derive(names.family.value, names.style.value);
+    // Blank falls back to the original, as `final_names` does when saving.
+    const d = derive(names.family.value || family0, names.style.value || style0);
     for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = d[key];
     const full = overrides.full.value || d.full;
     const ps = overrides.postscript.value || d.postscript;
