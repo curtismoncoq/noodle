@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>msyf</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 24px 16px; color: #111; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  .dest { color: #666; font-size: 13px; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+  .card.error { opacity: 0.5; }
+  .name { font-weight: 600; }
+  .meta { color: #666; font-size: 12px; word-break: break-all; }
+  .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
+  button { font: inherit; padding: 8px 16px; cursor: pointer; }
+  #status { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>msyf</h1>
+    <div class="dest" id="dest"></div>
+  </div>
+  <button id="save">Save</button>
+</header>
+<main id="fonts"></main>
+<div id="status"></div>
+<script>
+const SAMPLE = "The quick brown fox jumps over the lazy dog 0123456789";
+const $ = (id) => document.getElementById(id);
+let state = null;
+
+function card(font) {
+  const el = document.createElement("div");
+  el.className = "card" + (font.error ? " error" : "");
+  const name = document.createElement("div");
+  name.className = "name";
+  name.textContent = font.names.full ||
+    [font.names.family, font.names.style].filter(Boolean).join(" ") || font.id;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = font.error || font.source_urls.join(" ");
+  el.append(name, meta);
+  if (!font.error) {
+    const face = new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`);
+    face.load().then((f) => document.fonts.add(f)).catch(() => {});
+    const sample = document.createElement("div");
+    sample.className = "sample";
+    sample.style.fontFamily = `"msyf-${font.id}", monospace`;
+    sample.textContent = SAMPLE;
+    el.append(sample);
+  }
+  return el;
+}
+
+async function load() {
+  state = await (await fetch("/api/fonts")).json();
+  $("dest").textContent = "Saving to " + state.dest;
+  $("fonts").replaceChildren(...state.fonts.map(card));
+}
+
+$("save").addEventListener("click", async () => {
+  $("save").disabled = true;
+  $("status").textContent = "Saving…";
+  const selection = state.fonts.filter((f) => !f.error).map((f) => f.id);
+  const res = await fetch("/api/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ selection, edits: {}, format: state.format, raw: [] }),
+  });
+  const body = await res.json();
+  if (!res.ok) {
+    $("status").textContent = "Save failed: " + body.error;
+    $("save").disabled = false;
+    return;
+  }
+  $("status").textContent = "Saved — you can close this tab";
+  const list = document.createElement("ul");
+  for (const p of body.paths) {
+    const li = document.createElement("li");
+    li.textContent = p;
+    list.append(li);
+  }
+  $("status").append(list);
+});
+
+load();
+</script>
+</body>
+</html>
