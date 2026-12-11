@@ -12,13 +12,32 @@
     --bg: #131314; --rail: #1e1f20; --surface: #1e1f20; --surface-2: #282a2c; --surface-3: #333537;
     --line: #444746; --text: #e3e3e3; --muted: #c4c7c5; --dim: #8e918f;
     --accent: #a8c7fa; --on-accent: #062e6f; --tonal: #004a77; --on-tonal: #c2e7ff;
-    --warn: #f2b8b5; --radius: 16px; --rail-w: 88px;
+    --warn: #f2b8b5; --hover: rgba(255,255,255,.03); --radius: 16px; --rail-w: 88px; --max: 1400px;
+    color-scheme: dark;
+  }
+  :root[data-theme=light] {
+    --bg: #ffffff; --rail: #f0f4f9; --surface: #f0f4f9; --surface-2: #e9eef6; --surface-3: #dde3ea;
+    --line: #c4c7c5; --text: #1f1f1f; --muted: #444746; --dim: #5e5e5e;
+    --accent: #0b57d0; --on-accent: #ffffff; --tonal: #d3e3fd; --on-tonal: #0842a0;
+    --warn: #b3261e; --hover: rgba(0,0,0,.03);
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Noodle Sans Flex", system-ui, sans-serif; }
   a { color: inherit; text-decoration: none; }
   input, select, textarea, button { font: inherit; color: inherit; }
-  input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+  input[type=checkbox] { accent-color: var(--accent); }
+  /* Sliders: thick rounded track, filled up to a thin bar handle (--p is set from JS). */
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 44px; margin: 0; background: none; cursor: pointer; --p: 50%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 16px; border-radius: 8px;
+    background: linear-gradient(to right, var(--accent) var(--p), var(--tonal) var(--p)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; margin-top: -14px; border-radius: 2px;
+    background: var(--accent); box-shadow: 0 0 0 6px var(--gap, var(--bg)); }
+  input[type=range]::-moz-range-track { height: 16px; border-radius: 8px; background: var(--tonal); }
+  input[type=range]::-moz-range-progress { height: 16px; border-radius: 8px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 6px var(--gap, var(--bg)); }
+  input[type=range]:focus-visible { outline: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 3px; }
   [hidden] { display: none !important; }
   .icon { font-family: "Noodle Symbols"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
     letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr;
@@ -38,18 +57,20 @@
 
   /* Top bar */
   .app { margin-left: var(--rail-w); }
-  .top { position: sticky; top: 0; z-index: 20; background: var(--bg); display: flex; align-items: center; gap: 32px; padding: 12px 40px; }
+  .top { position: sticky; top: 0; z-index: 20; background: var(--bg); }
+  .top-inner { max-width: var(--max); margin: 0 auto; display: flex; align-items: center; gap: 32px; padding: 12px 40px; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
   .logo { display: flex; align-items: center; gap: 8px; font-size: 22px; white-space: nowrap; }
   .logo .icon { color: var(--accent); font-size: 28px; }
   .search { flex: 1; max-width: 720px; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 20px;
     background: var(--surface-2); border-radius: 24px; color: var(--muted); }
   .search:focus-within { outline: 2px solid var(--accent); }
   .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 16px; color: var(--text); }
-  .bag { margin-left: auto; position: relative; }
+  .bag { position: relative; }
   .bag .icon { color: var(--accent); }
   .badge { position: absolute; top: 0; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
     border: 2px solid var(--bg); background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 520; display: grid; place-items: center; }
-  main { padding: 0 40px 96px; }
+  main { max-width: var(--max); margin: 0 auto; padding: 0 40px 96px; }
 
   /* Buttons */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 24px 0 20px;
@@ -83,18 +104,25 @@
   .size input[type=range] { width: 160px; }
   .chooser { display: flex; align-items: center; gap: 12px; }
   .chooser input[type=range] { flex: 1; min-width: 80px; }
-  .filter-count { background: var(--accent); color: var(--on-accent); border-radius: 10px; font-size: 11px; padding: 0 7px; line-height: 18px; }
-  .count { color: var(--dim); font-size: 14px; margin: 24px 0 4px; }
+  .list-bar { display: flex; align-items: center; gap: 24px; margin: 8px 0 16px; }
+  .list-bar .seg { margin-left: auto; }
+  .filters-btn { height: 48px; border-radius: 24px; border: 0; background: var(--tonal); color: var(--on-tonal); padding: 0 24px 0 20px; }
+  .filters-btn:hover { background: var(--tonal); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .filter-count { background: var(--on-tonal); color: var(--tonal); border-radius: 10px; font-size: 12px; padding: 0 7px; line-height: 20px; }
+  .count { color: var(--dim); font-size: 14px; }
 
   /* Filters drawer */
   .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 25; }
-  .drawer { position: fixed; top: 0; bottom: 0; left: var(--rail-w); width: 360px; background: var(--surface); z-index: 26;
+  .drawer { --gap: var(--surface); position: fixed; top: 0; bottom: 0; left: var(--rail-w); width: 360px; background: var(--surface); z-index: 26;
     padding: 20px 28px 32px; overflow: auto; transform: translateX(calc(-100% - var(--rail-w))); transition: transform .2s ease; }
   .drawer.open { transform: none; }
   .drawer-head { display: flex; align-items: center; justify-content: space-between; font-size: 22px; margin-bottom: 8px; }
   .drawer h4 { font-size: 14px; font-weight: 500; margin: 28px 0 12px; }
   .drawer select { width: 100%; }
   .drawer input[type=range] { width: 100%; }
+  .drawer .pill-input { width: 100%; }
+  .drawer .size { margin-top: 8px; }
+  .drawer .size input[type=range] { flex: 1; width: auto; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: none; cursor: pointer; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
   .chip.on { background: var(--tonal); color: var(--on-tonal); border-color: transparent; }
@@ -107,7 +135,7 @@
   .results.list .item { border-bottom: 1px solid var(--line); padding: 24px 0 28px; }
   .results.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 12px; }
   .results.grid .item { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 24px 24px; }
-  .results.grid .item:hover, .results.list .item:hover { background: rgba(255,255,255,.02); }
+  .results.grid .item:hover, .results.list .item:hover { background: var(--hover); }
   .results.grid .section-label { grid-column: 1 / -1; }
   .item-head { display: flex; align-items: center; gap: 16px; min-height: 40px; }
   .item-name { font-size: 16px; font-weight: 500; }
@@ -121,7 +149,12 @@
   .item.error .item-name { color: var(--muted); word-break: break-all; font-weight: 400; }
   .item.error .err { color: var(--warn); font-size: 13px; margin-top: 4px; }
   .section-label { color: var(--dim); font-size: 14px; margin: 40px 0 0; }
-  .empty { color: var(--dim); padding: 48px 0; }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 56px 0 96px; }
+  .emote { font-size: clamp(96px, 15vw, 210px); line-height: 1.1; white-space: nowrap; }
+  .empty-state p { font-size: 20px; line-height: 1.6; margin: 40px 0 24px; }
+  .empty-state .chips { justify-content: center; margin-bottom: 40px; }
+  .empty-state .chip { height: 40px; font-size: 16px; }
+  .empty-state .btn { height: 56px; border-radius: 28px; padding: 0 32px; font-size: 16px; }
 
   /* Selection page */
   .sel { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; align-items: start; }
@@ -223,11 +256,14 @@
   <a aria-disabled="true" title="Coming soon"><span class="pill"><span class="icon">help_outline</span></span>FAQ</a>
 </nav>
 <div class="app">
-  <header class="top">
+  <header class="top"><div class="top-inner">
     <a class="logo" href="#"><span class="icon">font_download</span><span>msyf</span></a>
     <label class="search"><span class="icon">search</span><input id="search" type="search" placeholder="Search fonts" aria-label="Search fonts"></label>
-    <a class="bag icon-btn" href="#selection" title="Selection"><span class="icon">shopping_bag</span><span class="badge" id="badge" hidden></span></a>
-  </header>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme"></button>
+      <a class="bag icon-btn" href="#selection" title="Selection"><span class="icon">shopping_bag</span><span class="badge" id="badge" hidden></span></a>
+    </div>
+  </div></header>
   <main id="main"></main>
 </div>
 <div class="scrim" id="scrim" hidden></div>
@@ -287,8 +323,16 @@ function h(tag, props = {}, ...kids) {
     else el[k] = v;
   }
   el.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  if (tag === "input" && el.type === "range") fill(el);
   return el;
 }
+
+// Sliders paint their filled part from --p; call after setting `value` from code.
+function fill(range) {
+  const min = Number(range.min || 0), max = Number(range.max || 100);
+  range.style.setProperty("--p", `${max > min ? ((range.value - min) / (max - min)) * 100 : 0}%`);
+}
+document.addEventListener("input", (e) => { if (e.target.type === "range") fill(e.target); });
 const icon = (name) => h("span", { className: "icon", "aria-hidden": "true", textContent: name });
 
 // ---------- model ----------
@@ -423,7 +467,7 @@ function bagButton(isIn, toggle) {
 }
 
 // ---------- shared widgets ----------
-function previewToolbar(onChange, extra = {}) {
+function previewControls(onChange) {
   const options = [12, 16, 24, 32, 40, 48, 64, 80, 96, 128];
   const select = h("select", { "aria-label": "Preview size" },
     options.map((n) => h("option", { value: n, textContent: `${n}px` })));
@@ -439,6 +483,7 @@ function previewToolbar(onChange, extra = {}) {
       select.append(h("option", { value: ui.size, textContent: `${ui.size}px`, "data-custom": "" }));
     }
     select.value = ui.size;
+    fill(range);
   };
   select.addEventListener("change", () => { ui.size = Number(select.value); show(); onChange(); });
   range.addEventListener("input", () => { ui.size = Number(range.value); show(); onChange(); });
@@ -446,7 +491,12 @@ function previewToolbar(onChange, extra = {}) {
   const reset = h("button", { className: "icon-btn", title: "Reset preview", onclick: () => {
     ui.text = ""; ui.size = 40; text.value = ""; show(); onChange();
   } }, icon("refresh"));
-  return h("div", { className: "toolbar" }, extra.before, text, h("div", { className: "size" }, select, range), reset, extra.after);
+  return { text, size: h("div", { className: "size" }, select, range, reset) };
+}
+
+function previewToolbar(onChange) {
+  const { text, size } = previewControls(onChange);
+  return h("div", { className: "toolbar" }, text, size);
 }
 
 function refreshSamples(fallback) {
@@ -464,7 +514,7 @@ function styleChooser(fam, onChange) {
     type: "range", min: 0, max: fam.fonts.length - 1, value: fam.selected,
     hidden: fam.fonts.length === 1, "aria-label": "Style",
   });
-  select.addEventListener("change", () => { fam.selected = Number(select.value); range.value = fam.selected; onChange(); });
+  select.addEventListener("change", () => { fam.selected = Number(select.value); range.value = fam.selected; fill(range); onChange(); });
   range.addEventListener("input", () => { fam.selected = Number(range.value); select.value = fam.selected; onChange(); });
   refreshers.push(() => fam.fonts.forEach((f, i) => { select.options[i].textContent = styleLabel(fam, f); }));
   return h("div", { className: "chooser" }, select, range);
@@ -506,8 +556,17 @@ function openFilters(open) {
   if (open) drawFilters();
 }
 
+const onList = () => !location.hash || location.hash === "#";
+
+function filtersChanged() {
+  if ($("drawer").classList.contains("open")) drawFilters();
+  drawFilterButton();
+  renderResults();
+}
+
 function drawFilters() {
-  const changed = () => { drawFilters(); if (!location.hash || location.hash === "#") { drawFilterButton(); renderResults(); } };
+  const changed = filtersChanged;
+  const preview = previewControls(() => { if (onList()) refreshSamples(SAMPLE); });
   const blocks = [...new Set(families.flatMap((f) => f.fonts.flatMap((font) => font.blocks.map((b) => b.name))))];
   const maxStyles = Math.max(1, ...families.map((f) => f.fonts.length));
   const chip = (value, label, ic) => h("button", {
@@ -524,6 +583,8 @@ function drawFilters() {
   $("drawer").replaceChildren(
     h("div", { className: "drawer-head" }, "Filters",
       h("button", { className: "icon-btn", title: "Close filters", onclick: () => openFilters(false) }, icon("close"))),
+    h("h4", { textContent: "Preview" }),
+    preview.text, preview.size,
     h("h4", { textContent: "Technology" }),
     h("div", { className: "chips" }, chip("variable", "Variable", "linear_scale"), chip("static", "Static", "type_specimen")),
     h("h4", { textContent: "Character set" }),
@@ -536,8 +597,26 @@ function drawFilters() {
     check("unreadable", "Unreadable fonts"),
     h("div", { className: "drawer-foot" },
       h("button", { className: "btn", disabled: !filterCount(), onclick: () => {
-        Object.assign(filters, { tech: "", block: "", minStyles: 1, icons: true, unreadable: true }); changed();
+        resetFilters(); changed();
       } }, icon("refresh"), "Reset filters")));
+}
+
+function resetFilters() {
+  Object.assign(filters, { tech: "", block: "", minStyles: 1, icons: true, unreadable: true });
+}
+
+// One removable chip per active filter (search included), for the "nothing matches" screen.
+function activeFilterChips() {
+  const chip = (label, clear) => h("button", { className: "chip on", title: "Remove this filter",
+    onclick: () => { clear(); filtersChanged(); } }, label, icon("close"));
+  return [
+    ui.query && chip(`“${$("search").value.trim()}”`, () => { ui.query = ""; $("search").value = ""; }),
+    filters.tech && chip(filters.tech === "variable" ? "Variable" : "Static", () => { filters.tech = ""; }),
+    filters.block && chip(filters.block, () => { filters.block = ""; }),
+    filters.minStyles > 1 && chip(`${filters.minStyles}+ styles`, () => { filters.minStyles = 1; }),
+    !filters.icons && chip("No icon fonts", () => { filters.icons = true; }),
+    !filters.unreadable && chip("No unreadable fonts", () => { filters.unreadable = true; }),
+  ].filter(Boolean);
 }
 
 function drawFilterButton() {
@@ -549,15 +628,14 @@ function drawFilterButton() {
 
 // ---------- list view ----------
 function renderList() {
-  const filtersBtn = h("button", { className: "btn", id: "filters-btn", onclick: () => openFilters(true) });
+  const filtersBtn = h("button", { className: "btn filters-btn", id: "filters-btn", onclick: () => openFilters(true) });
   const view = h("div", { className: "seg", role: "group", "aria-label": "Layout" },
     [["list", "view_list", "List"], ["grid", "grid_view", "Grid"]].map(([mode, ic, label]) => h("button", {
       className: ui.view === mode ? "on" : "", title: label, "aria-pressed": String(ui.view === mode),
       onclick: () => { ui.view = mode; renderList(); },
     }, icon(ic))));
   $("main").replaceChildren(
-    previewToolbar(() => refreshSamples(SAMPLE), { before: filtersBtn, after: view }),
-    h("div", { className: "count", id: "count" }),
+    h("div", { className: "list-bar" }, filtersBtn, h("span", { className: "count", id: "count" }), view),
     h("div", { id: "results" }));
   drawFilterButton();
   renderResults();
@@ -586,7 +664,13 @@ function renderResults() {
   results.replaceChildren(
     ...items,
     ...(errItems.length ? [h("div", { className: "section-label", textContent: "Unreadable fonts" }), ...errItems] : []),
-    ...(items.length || errItems.length ? [] : [h("div", { className: "empty", textContent: "No fonts match." })]));
+    ...(items.length || errItems.length ? [] : [h("div", { className: "empty-state" },
+      h("div", { className: "emote", textContent: "(>_<)" }),
+      h("p", { textContent: "Try removing one of your selected filters to see more fonts:" }),
+      h("div", { className: "chips" }, activeFilterChips()),
+      h("button", { className: "btn", onclick: () => {
+        resetFilters(); ui.query = ""; $("search").value = ""; filtersChanged();
+      } }, "Clear your filters and try again"))]));
 }
 
 // ---------- selection (bag) ----------
@@ -617,6 +701,13 @@ function renderSelection() {
   const cancel = h("button", { className: "link", disabled: !!ui.done, onclick: () => cancelSession(status) }, "Cancel without saving");
   drawDone(status);
 
+  if (!n && !ui.done) {
+    $("main").replaceChildren(h("div", { className: "empty-state" },
+      h("div", { className: "emote", textContent: "\\(o_o)/" }),
+      h("p", {}, "You don't have any fonts yet.", h("br"), "Choose a font to get started."),
+      h("a", { className: "btn", href: "#" }, "Browse fonts")));
+    return;
+  }
   $("main").replaceChildren(h("div", { className: "sel" },
     h("h1", { textContent: n ? `${n} font famil${n === 1 ? "y" : "ies"} selected` : "Your selection is empty" }),
     h("div", {},
@@ -624,9 +715,7 @@ function renderSelection() {
         h("button", { className: "btn", onclick: () => {
           families.forEach((f) => { f.inBag = false; }); raw.clear(); updateBadge(); renderSelection();
         } }, icon("delete"), "Remove all")) : null,
-      h("div", { className: "results list" }, rows, rawRows),
-      n ? null : h("p", { className: "empty" }, "Add fonts from the ", h("a", { className: "link", href: "#", textContent: "font list" }),
-        " or with Get font on a family page.")),
+      h("div", { className: "results list" }, rows, rawRows)),
     h("div", { className: "sel-panel" },
       h("h3", { textContent: "Format" }), formats,
       download,
@@ -690,7 +779,6 @@ function renderFamily(i, tab) {
   get.addEventListener("click", () => { fam.inBag = !fam.inBag; drawGet(); updateBadge(); });
   drawGet();
   const bar = h("div", { className: "spec-bar" },
-    h("a", { className: "icon-btn", href: "#", title: "All fonts" }, icon("arrow_back")),
     h("nav", { className: "tabs" },
       [["specimen", "Specimen", "type_specimen"], ["license", "License", "article"], ["glyphs", "Glyphs", "glyphs"]].map(([id, label, ic]) =>
         h("a", { href: `#family/${i}/${id}`, className: id === tab ? "active" : "" }, icon(ic), label))),
@@ -902,6 +990,17 @@ function route() {
 }
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
 $("scrim").addEventListener("click", () => openFilters(false));
+
+// The server's port changes every run, so a saved choice only lasts for this session's origin;
+// otherwise follow the system theme.
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("msyf-theme", theme); } catch {}
+  $("theme").replaceChildren(icon(theme === "dark" ? "light_mode" : "dark_mode"));
+  $("theme").title = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+}
+setTheme(localStorage.getItem("msyf-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+$("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") openFilters(false); });
 $("search").addEventListener("input", (e) => {
   ui.query = e.target.value.trim().toLowerCase();
