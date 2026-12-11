@@ -585,7 +585,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fonttools", extras = ["woff"], specifier = ">=4.55" },
+    { name = "fonttools", extras = ["woff"], specifier = ">=4.69.1" },
     { name = "playwright", specifier = ">=1.48" },
 ]
 
