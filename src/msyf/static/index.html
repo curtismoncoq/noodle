@@ -340,7 +340,54 @@
   .foot-bottom { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; font-size: 14px; line-height: 20px; }
   .foot-bottom .mark { height: 28px; width: auto; }
 
+  /* Guide and FAQ: Google's FAQ layout (big headings, sticky contents list on the right). */
+  .doc-title { font-size: 57px; line-height: 64px; font-weight: 400; margin: 8px 0 80px; }
+  .doc { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 32px; align-items: start; }
+  .doc section { scroll-margin-top: 112px; padding-bottom: 80px; margin-bottom: 80px; border-bottom: 1px solid var(--line); }
+  .doc section:last-child { border-bottom: 0; margin-bottom: 0; }
+  .doc h2 { font-size: 45px; line-height: 52px; font-weight: 400; margin: 0 0 45px; }
+  .doc dl { margin: 0; }
+  .doc dt { font-size: 32px; line-height: 40px; margin: 0 0 24px; scroll-margin-top: 112px; }
+  .doc dt a { color: var(--muted); opacity: 0; transition: opacity .15s; vertical-align: -2px; margin-left: 8px; }
+  .doc dt:hover a, .doc dt a:focus-visible { opacity: 1; }
+  .doc dd { margin: 0 0 40px; }
+  .doc dd:last-child { margin-bottom: 0; }
+  .doc p { margin: 0 0 16px; }
+  .doc p:last-child { margin-bottom: 0; }
+  .doc h3 { font-size: 24px; line-height: 32px; font-weight: 400; margin: 40px 0 16px; }
+  .doc ul, .doc ol { margin: 0 0 16px; padding-left: 24px; }
+  .doc li { margin-bottom: 8px; }
+  .doc section a:not(.icon-link) { color: var(--accent); text-decoration: underline; }
+  .doc code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--surface-2); border-radius: 4px; padding: 2px 6px; }
+  .doc pre { background: var(--drawer); border-radius: 12px; padding: 16px 24px; margin: 0 0 16px; overflow-x: auto; }
+  .doc pre code { background: none; padding: 0; }
+  .doc b { font-weight: 520; color: var(--text); }
+  .toc { position: sticky; top: 120px; border-left: 1px solid var(--line); }
+  .toc a { display: block; padding: 4px 0 4px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--text); }
+  .toc a:hover { color: var(--accent); }
+  .toc a.active { color: var(--accent); border-left-color: var(--accent); }
+  .hero-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 40px; min-height: 304px; padding: 40px;
+    border-radius: 32px; background: linear-gradient(110deg, var(--tonal), color-mix(in srgb, var(--tonal) 45%, var(--surface-2))); color: var(--text); }
+  .hero-banner h1 { font-size: 57px; line-height: 64px; font-weight: 400; margin: 0 0 40px; }
+  .hero-banner p { max-width: 527px; margin: 0; }
+  .hero-banner .art { margin-left: auto; position: relative; font-size: 200px; line-height: 1; font-weight: 520; color: var(--on-tonal-2);
+    font-variation-settings: "opsz" 144, "ROND" 100; padding: 0 24px; }
+  .hero-banner .art::before, .hero-banner .art::after { content: ""; position: absolute; left: 0; right: 0; border-top: 2px solid color-mix(in srgb, var(--text) 30%, transparent); }
+  .hero-banner .art::before { top: 18%; border-top-style: dashed; } .hero-banner .art::after { top: 86%; }
+  .browse { display: flex; align-items: center; justify-content: space-between; margin: 64px 0 24px; }
+  .browse h2 { font-size: 45px; line-height: 52px; font-weight: 400; margin: 0; }
+  .topics { display: flex; gap: 32px; overflow-x: auto; margin-bottom: 120px; scrollbar-width: none; }
+  .topic { flex: none; width: 172px; height: 234px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 16px 16px 20px; border: 1px solid var(--line); border-radius: 16px; transition: background .2s; }
+  .topic:hover { background: var(--hover); }
+  .topic .icon { font-size: 128px; color: var(--accent); margin-top: 8px; font-variation-settings: "FILL" 0, "GRAD" -50, "ROND" 50; }
+  .topic span:last-child { font-size: 22px; line-height: 28px; text-align: center; }
+  .step { display: flex; gap: 16px; }
+  .step-n { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--tonal); color: var(--on-tonal); display: grid; place-items: center;
+    font-size: 14px; font-weight: 520; }
+
   @media (max-width: 900px) {
+    .doc { grid-template-columns: 1fr; } .toc { display: none; } .hero-banner .art { display: none; }
     .tester-grid, .glyphs-grid, .sizes, .sel { grid-template-columns: 1fr; }
     .foot-main { flex-direction: column; } .foot-about { flex: none; } .foot-nav { grid-template-columns: 1fr; }
     .hero { font-size: 56px; } .title-input { font-size: 40px; } .sel h1 { font-size: 40px; }
@@ -354,8 +401,8 @@
 <nav class="rail" aria-label="Sections">
   <a href="#" id="rail-fonts"><span class="pill"><span class="icon">font_download</span></span>Fonts</a>
   <a href="#selection" id="rail-bag"><span class="pill"><span class="icon">shopping_bag</span></span>Selection</a>
-  <a aria-disabled="true" title="Coming soon"><span class="pill"><span class="icon">menu_book</span></span>Guide</a>
-  <a aria-disabled="true" title="Coming soon"><span class="pill"><span class="icon">help</span></span>FAQ</a>
+  <a href="#guide" id="rail-guide"><span class="pill"><span class="icon">menu_book</span></span>Guide</a>
+  <a href="#faq" id="rail-faq"><span class="pill"><span class="icon">help</span></span>FAQ</a>
   <button class="icon-btn theme" id="theme"></button>
 </nav>
 <div class="app">
@@ -1161,19 +1208,164 @@ function glyphsView(fam, i) {
     h("div", { className: "inspector" }, big, cp));
 }
 
+// ---------- guide & FAQ ----------
+// Static, authored copy (trusted HTML). Each section gets an id so #guide/<id> and #faq/<id> deep-link to it.
+const GUIDE = [
+  { id: "capture", title: "Capture a site's fonts", icon: "language", body: `
+    <p>Run msyf with the address of any web page:</p>
+    <pre><code>msyf https://example.com</code></pre>
+    <p>It opens the page in headless Google Chrome, waits for the network to go quiet, scrolls to the bottom and waits again,
+    then collects every font the page loaded: fonts from <code>@font-face</code> rules, fonts injected by scripts and fonts
+    embedded as <code>data:</code> URIs. When it's done, this page opens in your browser.</p>
+    <h3>Pages behind a cookie banner or a login</h3>
+    <p>Add <code>--headed</code> to see the browser. Accept the banner, sign in or click around until the text you care about
+    is on screen, then press Enter in the terminal to collect the fonts.</p>
+    <pre><code>msyf https://example.com --headed</code></pre>` },
+  { id: "browse", title: "Browse and preview", icon: "view_list", body: `
+    <p>The <b>Fonts</b> page shows one row per family, drawn in its own typeface. Switch between <b>Row</b> and <b>Grid</b> on the
+    right, and use the search bar to find a family by name.</p>
+    <p>Open <b>Filters</b> to:</p>
+    <ul>
+      <li>type your own preview text and set its size;</li>
+      <li>show only <b>Variable</b> or <b>Static</b> families;</li>
+      <li>keep families that cover a <b>character set</b>, such as Cyrillic or Greek;</li>
+      <li>require a minimum <b>number of styles</b>;</li>
+      <li>hide icon fonts or fonts that couldn't be read.</li>
+    </ul>
+    <p>If nothing matches, the page lists your active filters so you can remove them one at a time.</p>` },
+  { id: "inspect", title: "Inspect a family", icon: "type_specimen", body: `
+    <p>Click a family to open its page. The bar under the search stays in place while you scroll.</p>
+    <ul>
+      <li><b>Specimen</b>: a large editable sample, the style chooser and variable axes, a type tester with size and alignment,
+      every style drawn in itself, and samples at display and text sizes.</li>
+      <li><b>License</b>: the font's metadata, its license text and its embedding permission.</li>
+      <li><b>Glyphs</b>: every character the font maps, grouped by Unicode block. Hover a glyph to see it large on the right.</li>
+    </ul>` },
+  { id: "rename", title: "Fix names and metadata", icon: "edit", body: `
+    <p>Fonts served on the web often carry stripped or scrambled names. msyf names them from the <code>@font-face</code> rule
+    and the file name when their own names are unusable, and you can change anything before saving.</p>
+    <ol>
+      <li>Click the family name at the top of its page and type a new one.</li>
+      <li>Under <b>Styles</b> on the Specimen tab, open <b>Edit names</b> to rename a style. The full and PostScript names are
+      derived for you; <b>Advanced names</b> lets you override them.</li>
+      <li>On the <b>License</b> tab, edit the version, designer, vendor, copyright and license fields. They apply to every style
+      of the family; fields you leave alone keep each file's own value.</li>
+    </ol>` },
+  { id: "license", title: "Licensing and embedding", icon: "article", body: `
+    <p>Saving a font doesn't give you the right to use it. The <b>License</b> tab shows what the file says about itself:
+    its copyright, license text and license URL.</p>
+    <p>The <b>Installable</b> box reflects the font's embedding permission (the OpenType <code>fsType</code> flag). Some desktop
+    apps refuse fonts marked as restricted; ticking it marks the saved copy as installable. It changes the file, not your
+    license, so only do it for fonts you're allowed to install.</p>` },
+  { id: "save", title: "Save your selection", icon: "download", body: `
+    <ol>
+      <li>Click <b>Get font</b> on each family you want. The bag in the top bar counts them.</li>
+      <li>Open the bag, choose <b>Desktop</b> (<code>.ttf</code> or <code>.otf</code>, for installing) or <b>Web</b> (WOFF2, for sites).</li>
+      <li>Click <b>Download all</b>. Files go into a folder named after the site, inside <code>--out</code>, your config's
+      <code>out_dir</code>, or <code>~/Downloads</code>.</li>
+    </ol>
+    <p>Fonts served as several <code>unicode-range</code> pieces are merged back into one file. Saving, or
+    <b>Cancel without saving</b>, ends the session; run msyf again to capture another site.</p>` },
+];
+
+const FAQ = [
+  { id: "general", title: "General", items: [
+    ["what", "What does Noodle Fonts do?", `<p>It loads a website in a browser on your computer, collects the fonts that page uses and
+      shows them here, so you can preview them, fix their names and save them for your desktop or the web.</p>`],
+    ["allowed", "Can I use the fonts I save?", `<p>Only if their license allows it. Most fonts on commercial sites are licensed to that site
+      alone. Open-source fonts, such as those under the <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License</a>,
+      can be used and redistributed under their terms. Check the License tab, and buy a license from the foundry when you need one.</p>`],
+    ["formats", "Which formats can I save?", `<p><b>Desktop</b> writes the font's native format: <code>.ttf</code> for TrueType outlines,
+      <code>.otf</code> for CFF outlines. <b>Web</b> writes WOFF2. You can set the default with <code>format</code> in
+      <code>~/.config/msyf/config.toml</code>.</p>`],
+    ["where", "Where are my fonts saved?", `<p>In a folder named after the site's domain, inside the folder you pass with
+      <code>--out</code>. Without it, msyf uses <code>out_dir</code> from your config, then <code>~/Downloads</code>.
+      The selection page shows the exact path.</p>`],
+  ]},
+  { id: "privacy", title: "Privacy", items: [
+    ["local", "Does anything leave my computer?", `<p>No. The site is loaded by a browser running on your machine, this page is served by
+      a local server that only listens on your computer, and fonts are written to your own folder. Nothing is uploaded.</p>`],
+    ["cookies", "Does msyf use my browser's logins?", `<p>No. Each run starts a fresh browser with no cookies or history. Use
+      <code>--headed</code> if you need to sign in first.</p>`],
+  ]},
+  { id: "troubleshooting", title: "Troubleshooting", items: [
+    ["missing", "Some fonts are missing", `<p>Some sites only load fonts after you interact: closing a cookie banner, signing in or
+      opening a menu. Run with <code>--headed</code>, do whatever reveals the text, then press Enter in the terminal.</p>`],
+    ["names", "Why do some fonts have odd names?", `<p>Web fonts are often served with their names stripped or replaced. msyf falls
+      back to the name in the site's <code>@font-face</code> rule and the file name. Rename the family and its styles before saving.</p>`],
+    ["unreadable", "Why is a font listed as unreadable?", `<p>Its file couldn't be parsed: it may be damaged, encrypted or in an
+      unusual format. You can still add it with <b>+</b>; it's saved as the original file, untouched.</p>`],
+    ["glyphs", "Why are some characters missing from the Glyphs tab?", `<p>Sites often serve a subset that only contains the characters
+      they need, and the Glyphs tab shows what was captured. Glyphs that aren't mapped to a character, such as ligatures and
+      alternates, aren't listed either.</p>`],
+    ["chrome", "msyf says it can't find Chrome", `<p>Install Google Chrome, or run <code>uv run playwright install chromium</code>
+      and msyf will use that instead.</p>`],
+  ]},
+];
+
+// Contents list on the right; highlights the section in view.
+function tocFor(page, sections) {
+  return h("nav", { className: "toc", "aria-label": "On this page" },
+    sections.map((sec) => h("a", { href: `#${page}/${sec.id}`, "data-id": sec.id, textContent: sec.title })));
+}
+
+function syncToc() {
+  const links = document.querySelectorAll(".toc a");
+  if (!links.length) return;
+  let current = links[0].dataset.id;
+  for (const sec of document.querySelectorAll(".doc section")) if (sec.getBoundingClientRect().top < 160) current = sec.id;
+  // At the bottom of the page the last short section can't reach the top; mark it anyway.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = links[links.length - 1].dataset.id;
+  links.forEach((a) => a.classList.toggle("active", a.dataset.id === current));
+}
+window.addEventListener("scroll", syncToc, { passive: true });
+
+function renderGuide() {
+  const sections = GUIDE.map((g) => h("section", { id: g.id }, h("h2", { textContent: g.title }), h("div", { innerHTML: g.body })));
+  $("main").replaceChildren(
+    h("div", { className: "hero-banner" },
+      h("div", {}, h("h1", { textContent: "Guide" }),
+        h("p", { textContent: "Everything Noodle Fonts can do, from capturing the fonts on a page to saving clean, well-named files you can install or put on the web." })),
+      h("div", { className: "art", "aria-hidden": "true", textContent: "Ag" })),
+    h("div", { className: "browse" }, h("h2", { textContent: "Browse topics" })),
+    h("div", { className: "topics" }, GUIDE.map((g) =>
+      h("a", { className: "topic", href: `#guide/${g.id}` }, icon(g.icon), h("span", { textContent: g.title })))),
+    h("div", { className: "doc" }, h("div", {}, sections), tocFor("guide", GUIDE)));
+  syncToc();
+}
+
+function renderFaq() {
+  const sections = FAQ.map((sec) => h("section", { id: sec.id }, h("h2", { textContent: sec.title }),
+    h("dl", {}, sec.items.map(([id, q, a]) => [
+      h("dt", { id: `${sec.id}-${id}` }, q,
+        h("a", { className: "icon-link", href: `#faq/${sec.id}-${id}`, title: "Link to this question" }, icon("link"))),
+      h("dd", { innerHTML: a }),
+    ]))));
+  $("main").replaceChildren(h("h1", { className: "doc-title", textContent: "FAQ" }),
+    h("div", { className: "doc" }, h("div", {}, sections), tocFor("faq", FAQ)));
+  syncToc();
+}
+
 // ---------- routing ----------
+// Renders the page for the current hash. Returns true when it scrolled to an anchor
+// (#guide/<id>, #faq/<id>), so the caller knows not to scroll back to the top.
 function route() {
   if (!onList()) openFilters(false);
   $("subbar").replaceChildren();
   const m = location.hash.match(/^#family\/(\d+)(?:\/(specimen|license|glyphs))?$/);
+  const doc = location.hash.match(/^#(guide|faq)(?:\/([\w-]+))?$/);
   const onSelection = location.hash === "#selection";
-  $("rail-fonts").classList.toggle("active", !onSelection);
-  $("rail-bag").classList.toggle("active", onSelection);
+  const page = doc ? doc[1] : onSelection ? "bag" : "fonts";
+  for (const id of ["fonts", "bag", "guide", "faq"]) $(`rail-${id}`).classList.toggle("active", id === page);
   if (m && families[Number(m[1])]) renderFamily(Number(m[1]), m[2] || "specimen");
   else if (onSelection) renderSelection();
+  else if (doc) (doc[1] === "guide" ? renderGuide : renderFaq)();
   else renderList();
+  const target = doc?.[2] && document.getElementById(doc[2]);
+  if (target) { target.scrollIntoView(); syncToc(); }
+  return Boolean(target);
 }
-window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { if (!route()) window.scrollTo(0, 0); });
 $("scrim").addEventListener("click", () => openFilters(false));
 
 // The server's port changes every run, so a saved choice only lasts for this session's origin;
