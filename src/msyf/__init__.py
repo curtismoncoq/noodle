@@ -3,9 +3,9 @@
 The core API is `scan` and `save`; the CLI, HTTP server and page are adapters.
 """
 
-from .catalog import Catalog, Entry, Names
+from .catalog import Catalog, Entry, Metadata, Names
 from .errors import MsyfError
 from .save import save
 from .scan import scan
 
-__all__ = ["Catalog", "Entry", "MsyfError", "Names", "save", "scan"]
+__all__ = ["Catalog", "Entry", "Metadata", "MsyfError", "Names", "save", "scan"]

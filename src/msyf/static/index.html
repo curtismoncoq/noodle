@@ -14,6 +14,11 @@
   .name { font-weight: 600; }
   .meta { color: #666; font-size: 12px; word-break: break-all; }
   .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
+  .fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .fields label { color: #666; }
+  .fields input, .fields textarea { font: inherit; padding: 3px 6px; min-width: 0; }
+  .derived { color: #666; font-size: 12px; margin-top: 4px; }
+  details { margin-top: 8px; font-size: 13px; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
   #status { margin-top: 16px; }
 </style>
@@ -32,6 +37,92 @@
 const SAMPLE = "The quick brown fox jumps over the lazy dog 0123456789";
 const $ = (id) => document.getElementById(id);
 let state = null;
+const edits = {};  // id -> () => {field: value} of changed fields
+
+// Editable fields. Name fields drive derived names; others map 1:1 to `save` edits.
+const NAME_OVERRIDES = [
+  ["full", "Full name"],
+  ["postscript", "PostScript name"],
+  ["typographic_family", "Typographic family"],
+  ["typographic_subfamily", "Typographic subfamily"],
+];
+const META_FIELDS = [
+  ["version", "Version"],
+  ["designer", "Designer"],
+  ["vendor", "Vendor"],
+  ["vendor_id", "Vendor ID", { maxLength: 4 }],
+  ["copyright", "Copyright", { multiline: true }],
+];
+
+function derive(family, style) {
+  return {
+    full: `${family} ${style}`,
+    postscript: `${family}-${style}`.replaceAll(" ", ""),
+    typographic_family: family,
+    typographic_subfamily: style,
+  };
+}
+
+function fieldGrid(rows) {
+  const grid = document.createElement("div");
+  grid.className = "fields";
+  const inputs = {};
+  for (const [key, label, opts = {}] of rows) {
+    const lab = document.createElement("label");
+    lab.textContent = label;
+    const input = document.createElement(opts.multiline ? "textarea" : "input");
+    if (opts.multiline) input.rows = 2;
+    if (opts.maxLength) input.maxLength = opts.maxLength;
+    lab.htmlFor = input.id = `f-${Math.random().toString(36).slice(2)}`;
+    grid.append(lab, input);
+    inputs[key] = input;
+  }
+  return [grid, inputs];
+}
+
+function editor(font, title) {
+  const wrap = document.createElement("div");
+  const family0 = font.names.typographic_family || font.names.family || "";
+  const style0 = font.names.typographic_subfamily || font.names.style || "Regular";
+  const [nameGrid, names] = fieldGrid([["family", "Family"], ["style", "Style"]]);
+  names.family.value = family0;
+  names.style.value = style0;
+  const derived = document.createElement("div");
+  derived.className = "derived";
+  const advanced = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "Advanced names";
+  const [overrideGrid, overrides] = fieldGrid(NAME_OVERRIDES);
+  advanced.append(summary, overrideGrid);
+  const [metaGrid, meta] = fieldGrid(META_FIELDS);
+  for (const [key] of META_FIELDS) meta[key].value = font.metadata[key] ?? "";
+
+  const update = () => {
+    const d = derive(names.family.value, names.style.value);
+    for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = d[key];
+    const full = overrides.full.value || d.full;
+    const ps = overrides.postscript.value || d.postscript;
+    derived.textContent = `Full: ${full} · PostScript: ${ps}`;
+    title.textContent = full;
+  };
+  for (const input of [...Object.values(names), ...Object.values(overrides)]) {
+    input.addEventListener("input", update);
+  }
+  update();
+
+  edits[font.id] = () => {
+    const out = {};
+    if (names.family.value !== family0) out.family = names.family.value;
+    if (names.style.value !== style0) out.style = names.style.value;
+    for (const [key] of NAME_OVERRIDES) if (overrides[key].value) out[key] = overrides[key].value;
+    for (const [key] of META_FIELDS) {
+      if (meta[key].value !== (font.metadata[key] ?? "")) out[key] = meta[key].value;
+    }
+    return out;
+  };
+  wrap.append(nameGrid, derived, advanced, metaGrid);
+  return wrap;
+}
 
 function card(font) {
   const el = document.createElement("div");
@@ -51,7 +142,7 @@ function card(font) {
     sample.className = "sample";
     sample.style.fontFamily = `"msyf-${font.id}", monospace`;
     sample.textContent = SAMPLE;
-    el.append(sample);
+    el.append(sample, editor(font, name));
   }
   return el;
 }
@@ -66,10 +157,15 @@ $("save").addEventListener("click", async () => {
   $("save").disabled = true;
   $("status").textContent = "Saving…";
   const selection = state.fonts.filter((f) => !f.error).map((f) => f.id);
+  const edited = {};
+  for (const id of selection) {
+    const changed = edits[id]();
+    if (Object.keys(changed).length) edited[id] = changed;
+  }
   const res = await fetch("/api/save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ selection, edits: {}, format: state.format, raw: [] }),
+    body: JSON.stringify({ selection, edits: edited, format: state.format, raw: [] }),
   });
   const body = await res.json();
   if (!res.ok) {

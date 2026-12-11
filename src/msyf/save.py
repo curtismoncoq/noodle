@@ -5,6 +5,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlparse
 
 from .catalog import Catalog, Entry
+from .edits import apply_edits, final_names
 
 FORMATS = ("desktop",)
 
@@ -30,8 +31,11 @@ def save(
         entry = catalog.get(entry_id)
         font = entry.open_font()
         font.flavor = None
+        entry_edits = edits.get(entry_id, {})
+        apply_edits(font, entry.names, entry_edits)
+        final = final_names(entry.names, entry_edits)
         ext = ".otf" if entry.flavour == "cff" else ".ttf"
-        path = _unique_path(dest, _stem(entry), ext)
+        path = _unique_path(dest, _stem(entry, final.family, final.style), ext)
         font.save(path)
         paths.append(path)
     return paths
@@ -41,8 +45,7 @@ def _sanitise(text: str) -> str:
     return re.sub(r'[\s/\\:*?"<>|\x00-\x1f]+', "", text)
 
 
-def _stem(entry: Entry) -> str:
-    family, style = entry.names.family, entry.names.style
+def _stem(entry: Entry, family: str | None, style: str | None) -> str:
     if family:
         stem = _sanitise(f"{family}-{style}" if style else family)
         if stem:

@@ -23,11 +23,21 @@ class Names:
 
 
 @dataclass
+class Metadata:
+    version: str | None = None
+    designer: str | None = None
+    vendor: str | None = None
+    vendor_id: str | None = None  # OS/2 achVendID
+    copyright: str | None = None
+
+
+@dataclass
 class Entry:
     id: str
     source_urls: list[str]
     path: Path  # captured bytes, in the catalog's temp dir
     names: Names = field(default_factory=Names)
+    metadata: Metadata = field(default_factory=Metadata)
     flavour: str | None = None  # "truetype" | "cff"
     error: str | None = None  # set when the bytes could not be parsed
 
@@ -77,6 +87,13 @@ def _parse(entry: Entry) -> None:
         postscript=get(6),
         typographic_family=get(16),
         typographic_subfamily=get(17),
+    )
+    entry.metadata = Metadata(
+        version=get(5),
+        designer=get(9),
+        vendor=get(8),
+        vendor_id=font["OS/2"].achVendID.strip() if "OS/2" in font else None,
+        copyright=get(0),
     )
     if "glyf" in font:
         entry.flavour = "truetype"
