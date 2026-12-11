@@ -41,7 +41,7 @@ class Capture:
 _COMMENT = re.compile(r"/\*.*?\*/", re.S)
 _FONT_FACE = re.compile(r"@font-face\s*\{([^}]*)\}", re.I)
 _DECLARATION = re.compile(r"""([\w-]+)\s*:\s*((?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])*)""")
-_SRC_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)""")
+_SRC_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)""", re.I)
 _WEIGHT_KEYWORDS = {"normal": "400", "bold": "700"}
 
 

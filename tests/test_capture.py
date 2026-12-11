@@ -21,3 +21,9 @@ def test_font_fetched_from_an_extensionless_octet_stream_url_is_captured(fixture
         [entry] = catalog.entries
         assert entry.source_urls == [f"{fixture_site}/opaque"]
         assert entry.names.family == "Inter"
+
+
+def test_font_face_src_written_as_uppercase_url_is_matched(fixture_site):
+    with scan(f"{fixture_site}/uppercase-url.html") as catalog:
+        [entry] = catalog.entries
+        assert len(entry.subsets) == 3
