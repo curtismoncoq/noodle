@@ -238,18 +238,64 @@
   h2 { font-size: 32px; font-weight: 400; margin: 64px 0 16px; }
 
   .hero { font-size: 96px; line-height: 1.15; text-align: center; padding: 72px 0 56px; outline: none; overflow-wrap: anywhere; }
-  .tester-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
-  .side h3 { font-size: 15px; font-weight: 500; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
-  .side .group { margin-bottom: 28px; }
-  .side label { display: block; color: var(--dim); font-size: 13px; margin: 12px 0 4px; }
-  .side .axis { width: 100%; }
-  .tester { border-radius: var(--radius); overflow: hidden; background: var(--surface); }
-  .tester-bar { background: var(--surface-2); display: flex; align-items: center; gap: 4px; padding: 4px 12px; font-size: 13px; }
-  .tester-bar .icon-btn { width: 36px; height: 36px; }
-  .tester-bar .icon { font-size: 20px; }
-  .tester-bar .sep { width: 1px; height: 20px; background: var(--line); margin: 0 8px; }
-  .tester-body { padding: 20px 24px; outline: none; }
-  .tester-body p { margin: 0 0 12px; }
+  /* Type tester, after Google's: an axes panel (variable fonts) beside a block editor. */
+  .playground { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .playground.static { grid-template-columns: minmax(0, 1fr); }
+  .axes-panel { display: flex; flex-direction: column; gap: 24px; }
+  .axes-title, .axis-head { display: flex; align-items: center; gap: 4px; min-height: 48px; font-weight: 500; }
+  .axes-title { justify-content: space-between; margin-bottom: -24px; }
+  .axes-title .icon-btn { width: 48px; height: 48px; margin-right: -12px; }
+  .axes-title .icon-btn:disabled { opacity: .38; cursor: default; background: none; }
+  .axis-info { color: var(--muted); }
+  .axis-head > :last-child { margin-left: auto; }
+  .axis-row input[type=range] { display: block; width: 100%; height: 44px; }
+  .axis-menu { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 74px; height: 48px; padding-left: 6px;
+    border: 1px solid var(--line); border-radius: 24px; cursor: pointer; }
+  .axis-menu:hover { background: var(--hover); }
+  .axis-menu .icon:first-child { font-size: 20px; }
+  .axis-menu select, .ed-lh select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  /* Google's switch colours, the same in both themes. */
+  .switch { position: relative; flex: none; width: 52px; height: 32px; padding: 0; border-radius: 16px; border: 2px solid #747775; background: #e1e3e1; cursor: pointer;
+    transition: background .2s, border-color .2s; }
+  .switch .knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #747775; display: grid; place-items: center;
+    transition: left .2s cubic-bezier(.2, 0, 0, 1), background .2s; }
+  .switch .icon { font-size: 16px; color: #e1e3e1; }
+  .switch.on { background: #0b57d0; border-color: #0b57d0; }
+  .switch.on .knob { left: 22px; background: #d3e3fd; }
+  .switch.on .icon { color: #0842a0; }
+  .editor { position: relative; min-width: 0; }
+  .ed-bar { display: flex; align-items: center; flex-wrap: wrap; min-height: 56px; padding: 4px 8px; background: var(--surface-2); border-radius: 8px 8px 0 0; }
+  .ed-bar .icon-btn.on { background: none; color: var(--accent); }
+  .ed-bar .icon-btn:disabled { opacity: .38; cursor: default; background: none; }
+  .ed-bar .select select { background: none; padding: 0 40px 0 16px; }
+  .ed-kind { width: 146px; margin-right: 8px; }
+  .ed-style { width: 168px; }
+  .ed-sep { width: 1px; height: 24px; background: var(--line); }
+  .ed-step { width: 48px; height: 48px; color: var(--accent); }
+  .ed-size select { -webkit-appearance: none; appearance: none; width: 56px; height: 48px; padding: 0; border: 0; border-radius: 8px; background: none;
+    text-align: center; text-align-last: center; cursor: pointer; outline: none; }
+  .ed-size select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ed-lh { position: relative; width: 56px; height: 48px; border-radius: 8px; }
+  .ed-block { position: relative; padding: 20px 96px 20px 24px; border: solid transparent; border-width: 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  .ed-block.focused { border-color: var(--accent); }
+  .ed-text { outline: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .ed-add { position: absolute; top: 12px; right: 20px; width: 48px; height: 48px; color: var(--accent); font-size: 16px; line-height: 24px; }
+  .ed-add .icon { font-variation-settings: "FILL" 1, "GRAD" 0, "ROND" 50; }
+  .used-title { margin: 32px 0 16px 24px; font-weight: 500; color: var(--muted); }
+  .used-row { display: flex; height: 48px; padding: 0 8px; border: solid transparent; border-width: 0 4px; cursor: pointer; }
+  .used-row > div { flex: 1; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .used-row:hover > div { background: var(--hover); }
+  .used-row.focused { border-color: var(--accent); }
+  .used-row.focused > div { background: var(--surface-2); padding: 0 20px; }
+  .palette { position: absolute; z-index: 25; width: 280px; padding: 8px 8px 12px; border-radius: 8px; background: var(--surface-3);
+    box-shadow: 0 2px 6px 2px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.3); }
+  .palette-title { padding: 8px 0 8px 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--muted); }
+  .palette-grid { display: grid; grid-template-columns: repeat(10, 20px); gap: 6px; }
+  .palette .dot { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--text) 20%, transparent); cursor: pointer; }
+  .palette .dot:hover, .palette .dot.on { outline: 2px solid var(--text); outline-offset: 1px; }
+  .palette-foot { display: flex; align-items: center; justify-content: space-between; }
+  .palette-foot label { position: relative; overflow: hidden; }
+  .palette-foot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
   .style-row { border-bottom: 1px solid var(--line); padding: 16px 4px 20px; }
   .style-row:first-of-type { border-top: 1px solid var(--line); }
@@ -390,7 +436,7 @@
 
   @media (max-width: 900px) {
     .doc { grid-template-columns: 1fr; } .toc { display: none; } .hero-banner .art { display: none; }
-    .tester-grid, .glyphs-grid, .sizes, .sel { grid-template-columns: 1fr; }
+    .playground, .glyphs-grid, .sizes, .sel { grid-template-columns: 1fr; }
     .foot-main { flex-direction: column; } .foot-about { flex: none; } .foot-nav { grid-template-columns: 1fr; }
     .hero { font-size: 56px; } .title-input { font-size: 40px; } .sel h1 { font-size: 40px; }
     :root { --pad: 24px; }
@@ -559,8 +605,6 @@ function buildFamilies(fonts) {
       axisValues: Object.fromEntries(fonts.flatMap((f) => f.axes).map((a) => [a.tag, a.default])),
       openBlocks: null,        // Unicode blocks open on the Glyphs tab; null until first shown
       glyph: null,
-      align: "left",
-      testerSize: 28,
       styles: Object.fromEntries(fonts.map((f) => [f.id, {
         style0: styleOf(f), style: styleOf(f),
         overrides: Object.fromEntries(NAME_OVERRIDES.map(([k]) => [k, ""])),
@@ -1027,74 +1071,128 @@ function renderFamily(i, tab) {
   $("main").replaceChildren(...header.filter(Boolean), view);
 }
 
+// ---------- looks (a style to draw text in) ----------
+// A look is which file draws the text and where on its axes: { font: index into fam.fonts, coords: { tag: value } }.
+// Static families pick a file; variable ones set axis values, and use the italic file (or the ital axis) for italic.
+const AXIS_NAMES = { wght: "Weight", wdth: "Width", ital: "Italic", slnt: "Slant", opsz: "Optical size", GRAD: "Grade" };
+const AXIS_INFO = {
+  wght: "How thick the strokes are, from thin to black.",
+  wdth: "How narrow or wide the letters are.",
+  ital: "Switches the letters to their italic forms.",
+  slnt: "How far the letters lean, in degrees.",
+  opsz: "Tunes the design for the size it's set at: sturdier for small text, finer for headlines.",
+  GRAD: "Thickens or thins the strokes without changing how much space the text takes.",
+};
+const WIDTHS = { 50: "UltraCondensed", 62.5: "ExtraCondensed", 75: "Condensed", 87.5: "SemiCondensed", 100: "Normal",
+  112.5: "SemiExpanded", 125: "Expanded", 150: "ExtraExpanded", 200: "UltraExpanded" };
+const BLOCK_KINDS = { h1: ["Heading 1", 28], h2: ["Heading 2", 22], h3: ["Heading 3", 18], p: ["Normal text", 16] };
+const EDITOR_TEXT = [
+  ["h1", HERO],
+  ["h2", "No one shall be subjected to arbitrary arrest, detention or exile.\nEveryone is entitled in full equality to a fair and public hearing by an independent and impartial tribunal, in the determination of his rights and obligations and of any criminal charge against him.\nNo one shall be subjected to arbitrary interference with his privacy, family, home or correspondence, nor to attacks upon his honour and reputation. Everyone has the right to the protection of the law against such interference or attacks."],
+  ["h3", "Everyone has the right to freedom of thought, conscience and religion; this right includes freedom to change his religion or belief, and freedom, either alone or in community with others and in public or private, to manifest his religion or belief in teaching, practice, worship and observance.\nEveryone has the right to freedom of opinion and expression; this right includes freedom to hold opinions without interference and to seek, receive and impart information and ideas through any media and regardless of frontiers.\nEveryone has the right to rest and leisure, including reasonable limitation of working hours and periodic holidays with pay."],
+];
+const LINE_HEIGHTS = ["", "1", "1.15", "1.25", "1.5", "1.75", "2"];
+// Google Docs' palette: greys, brights, then six tints and shades of each bright.
+const PALETTE = [
+  "000000 434343 666666 999999 b7b7b7 cccccc d9d9d9 efefef f3f3f3 ffffff",
+  "980000 ff0000 ff9900 ffff00 00ff00 00ffff 4a86e8 0000ff 9900ff ff00ff",
+  "e6b8af f4cccc fce5cd fff2cc d9ead3 d0e0e3 c9daf8 cfe2f3 d9d2e9 ead1dc",
+  "dd7e6b ea9999 f9cb9c ffe599 b6d7a8 a2c4c9 a4c2f4 9fc5e8 b4a7d6 d5a6bd",
+  "cc4125 e06666 f6b26b ffd966 93c47d 76a5af 6d9eeb 6fa8dc 8e7cc3 c27ba0",
+  "a61c00 cc0000 e69138 f1c232 6aa84f 45818e 3c78d8 3d85c6 674ea7 a64d79",
+  "85200c 990000 b45f06 bf9000 38761d 134f5c 1155cc 0b5394 351c75 741b47",
+  "5b0f00 660000 783f04 7f6000 274e13 0c343d 1c4587 073763 20124d 4c1130",
+].flatMap((row) => row.split(" ").map((c) => `#${c}`));
+
+const round1 = (v) => Math.round(v * 10) / 10;
+const axisOf = (font, tag) => font.axes.find((a) => a.tag === tag);
+// Italic comes from an italic file next to an upright one, or from an ital axis.
+const italicByFile = (fam) => fam.fonts.some((f) => f.italic) && fam.fonts.some((f) => !f.italic);
+const hasItalic = (fam) => italicByFile(fam) || fam.fonts.some((f) => axisOf(f, "ital"));
+
+function defaultLook(fam) {
+  const font = isVariable(fam) ? Math.max(fam.fonts.findIndex((f) => !f.italic), 0) : fam.selected;
+  return { font, coords: Object.fromEntries(fam.fonts[font].axes.map((a) => [a.tag, a.default])) };
+}
+const copyLook = (look) => ({ font: look.font, coords: { ...look.coords } });
+const isItalic = (fam, look) => fam.fonts[look.font].italic || (look.coords.ital ?? 0) >= 0.5;
+
+// The file on the other slope that keeps the look's weight; null when there's none.
+function slopeTwin(fam, look, italic) {
+  const font = fam.fonts[look.font];
+  if (!italicByFile(fam)) return axisOf(font, "ital") ? look.font : null;
+  const i = fam.fonts.findIndex((f) => f.italic === italic && (f.axes.length || (f.weight ?? 400) === (font.weight ?? 400)));
+  return i < 0 ? null : i;
+}
+function setItalic(fam, look, italic) {
+  const i = slopeTwin(fam, look, italic);
+  if (i == null) return;
+  if (axisOf(fam.fonts[i], "ital") && !italicByFile(fam)) look.coords.ital = italic ? 1 : 0;
+  else look.font = i;
+}
+
+function lookCss(fam, look) {
+  const font = fam.fonts[look.font];
+  const css = { fontFamily: `"msyf-${font.id}", monospace`, fontVariationSettings: "" };
+  if (font.axes.length) css.fontVariationSettings = font.axes.map((a) => `"${a.tag}" ${look.coords[a.tag] ?? a.default}`).join(", ");
+  return css;
+}
+
+// "SemiBold 600 Italic": the file's style for static fonts, the weight's name for variable ones.
+function lookLabel(fam, look) {
+  const font = fam.fonts[look.font];
+  const wght = axisOf(font, "wght");
+  if (!wght) return styleLabel(fam, font);
+  const w = Math.round(look.coords.wght ?? wght.default);
+  return `${WEIGHTS[w] ?? "Weight"} ${w}${isItalic(fam, look) ? " Italic" : ""}`;
+}
+
+// Every style the Styles list shows: the files of a static family; for a variable one,
+// each named weight (and the default one) on each slope, like Google's specimens.
+function familyLooks(fam) {
+  const base = defaultLook(fam);
+  const font = fam.fonts[base.font];
+  const wght = axisOf(font, "wght");
+  if (!wght) return fam.fonts.map((f, i) => ({ font: i, coords: Object.fromEntries(f.axes.map((a) => [a.tag, a.default])) }));
+  const stops = [...new Set([...Object.keys(WEIGHTS).map(Number), Math.round(wght.default)])]
+    .filter((w) => w >= wght.min && w <= wght.max).sort((a, b) => a - b);
+  return stops.flatMap((w) => [false, true].filter((it) => !it || hasItalic(fam)).map((it) => {
+    const look = copyLook(base);
+    look.coords.wght = w;
+    if (it) {
+      setItalic(fam, look, true);
+      look.coords = { ...Object.fromEntries(fam.fonts[look.font].axes.map((a) => [a.tag, a.default])), ...look.coords, wght: w };
+    }
+    return look;
+  }));
+}
+
+// ---------- specimen ----------
 function specimenView(fam) {
-  const styled = [];  // [element, size] restyled when the chosen style or axes change
-  const restyle = () => { for (const [el, size] of styled) Object.assign(el.style, fontCss(fam, current(fam), size)); };
+  const looks = familyLooks(fam);
+  fam.sizeLook ??= Math.max(looks.findIndex((l) => lookLabel(fam, l) === lookLabel(fam, defaultLook(fam))), 0);
+  const hero = h("div", { className: "hero", contentEditable: "true", spellcheck: false, textContent: HERO, style: lookCss(fam, defaultLook(fam)) });
 
-  const hero = h("div", { className: "hero", contentEditable: "true", spellcheck: false, textContent: HERO });
-  styled.push([hero]);
-
-  // Sidebar: style chooser and variable axes.
-  const axesBox = h("div");
-  const drawAxes = () => {
-    const font = current(fam);
-    if (!font.axes.length) { axesBox.replaceChildren(); return; }
-    const round = (v) => Math.round(v * 10) / 10;
-    axesBox.replaceChildren(h("div", { className: "group" },
-      h("h3", {}, "Variable axes",
-        h("button", { className: "icon-btn", title: "Reset axes",
-          onclick: () => { for (const a of font.axes) fam.axisValues[a.tag] = a.default; drawAxes(); restyle(); } }, icon("refresh"))),
-      font.axes.map((a) => {
-        const out = h("output", { textContent: round(fam.axisValues[a.tag]) });
-        return [
-          h("label", {}, `${a.tag} `, out),
-          h("input", { className: "axis", type: "range", min: a.min, max: a.max, step: "any", value: fam.axisValues[a.tag], "aria-label": a.tag,
-            oninput: (e) => { fam.axisValues[a.tag] = Number(e.target.value); out.textContent = round(fam.axisValues[a.tag]); restyle(); } }),
-        ];
-      })));
-  };
-  const captions = [];
-  const drawCaptions = () => { for (const [cap, px] of captions) cap.textContent = `${styleLabel(fam, current(fam))} · ${px}px`; };
-  const side = h("div", { className: "side" },
-    h("div", { className: "group" }, h("h3", {}, "Style"),
-      styleChooser(fam, () => { restyle(); drawAxes(); drawCaptions(); })),
-    axesBox);
-  drawAxes();
-
-  // Type tester.
-  const body = h("div", { className: "tester-body", contentEditable: "true", spellcheck: false },
-    TESTER.map((t) => h("p", { textContent: t })));
-  styled.push([body]);
-  const sizeOut = h("span");
-  const setSize = (px) => {
-    fam.testerSize = Math.max(8, Math.min(160, px));
-    sizeOut.textContent = `${fam.testerSize}px`;
-    body.style.fontSize = `${fam.testerSize}px`;
-  };
-  const alignButtons = ["left", "center", "right", "justify"].map((a) => h("button", {
-    className: "icon-btn" + (fam.align === a ? " on" : ""), title: `Align ${a}`, "data-align": a,
-    onclick: () => {
-      fam.align = a;
-      body.style.textAlign = a;
-      alignButtons.forEach((b) => b.classList.toggle("on", b.dataset.align === a));
-    },
-  }, icon(`format_align_${a}`)));
-  const tester = h("div", { className: "tester" },
-    h("div", { className: "tester-bar" },
-      h("button", { className: "icon-btn", title: "Smaller", onclick: () => setSize(fam.testerSize - 2) }, icon("remove")), sizeOut,
-      h("button", { className: "icon-btn", title: "Larger", onclick: () => setSize(fam.testerSize + 2) }, icon("add")),
-      h("span", { className: "sep" }), alignButtons),
-    body);
-  setSize(fam.testerSize);
-  body.style.textAlign = fam.align;
-
-  // Styles: every style drawn in itself, with its own name editor.
-  const styleRows = fam.fonts.map((font) => {
-    const s = fam.styles[font.id];
+  // Styles: every style drawn in itself. A file's name editor sits on the row of its own default style.
+  const editorRow = new Map();  // look index -> file index
+  fam.fonts.forEach((f, i) => {
+    const at = looks.findIndex((l) => l.font === i && (!axisOf(f, "wght") || l.coords.wght === Math.round(axisOf(f, "wght").default)));
+    if (at >= 0 && !editorRow.has(at)) editorRow.set(at, i);
+  });
+  const styleRows = looks.map((look, li) => {
     const label = h("div", { className: "style-label" });
+    const sample = h("div", { className: "style-sample", "data-sample": "", style: { ...lookCss(fam, look), fontSize: `${ui.size}px` } }, ui.text || HERO);
+    const fi = editorRow.get(li);
+    if (fi == null) {
+      refreshers.push(() => { label.textContent = lookLabel(fam, look); });
+      label.textContent = lookLabel(fam, look);
+      return h("div", { className: "style-row" }, label, sample);
+    }
+    const font = fam.fonts[fi];
+    const s = fam.styles[font.id];
     const derived = h("div", { className: "derived" });
     const refresh = () => {
-      label.textContent = styleLabel(fam, font);
+      label.textContent = lookLabel(fam, look);
       const names = previewNames(fam, font);
       derived.textContent = `Saved as “${names.full}” · PostScript ${names.postscript}`;
       for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = names[key];
@@ -1103,34 +1201,245 @@ function specimenView(fam) {
     const [overrideGrid, overrides] = fieldGrid(NAME_OVERRIDES, s.overrides, refresh);
     refreshers.push(refresh);
     refresh();
-    return h("div", { className: "style-row" },
-      label,
-      h("div", { className: "style-sample", "data-sample": "", style: fontCss(fam, font, ui.size) }, ui.text || HERO),
-      h("details", { className: "edit" }, h("summary", { textContent: "Edit names" }),
+    return h("div", { className: "style-row" }, label, sample,
+      h("details", { className: "edit" }, h("summary", { textContent: looks.length > fam.fonts.length ? "Edit file names" : "Edit names" }),
         styleGrid, derived,
         h("details", {}, h("summary", { textContent: "Advanced names" }), overrideGrid)));
   });
 
-  // Sizes: the chosen style at display and text sizes.
+  // Sizes: one chosen style at display and text sizes.
+  const sizeSelect = h("select", { "aria-label": "Style for the size samples" },
+    looks.map((l, i) => h("option", { value: i, textContent: lookLabel(fam, l) })));
+  sizeSelect.value = fam.sizeLook;
+  const sized = [];
+  const drawSizes = () => {
+    const look = looks[fam.sizeLook];
+    for (const [cap, p, px] of sized) {
+      cap.textContent = `${lookLabel(fam, look)} at ${px}px`;
+      Object.assign(p.style, lookCss(fam, look), { fontSize: `${px}px` });
+    }
+  };
+  sizeSelect.addEventListener("change", () => { fam.sizeLook = Number(sizeSelect.value); drawSizes(); });
   const sizeCols = SIZES.map((col) => h("div", {}, col.map((px) => {
     const cap = h("div", { className: "cap" });
     const p = h("p", { textContent: SIZE_TEXT[px] });
-    styled.push([p, px]);
-    captions.push([cap, px]);
+    sized.push([cap, p, px]);
     return h("div", { className: "size-sample" }, cap, p);
   })));
-  refreshers.push(drawCaptions);
-  restyle();
-  drawCaptions();
+  refreshers.push(() => { looks.forEach((l, i) => { sizeSelect.options[i].textContent = lookLabel(fam, l); }); drawSizes(); });
+  drawSizes();
 
   return h("div", {},
     hero,
-    h("div", { className: "tester-grid" }, side, tester),
+    typeTester(fam),
     h("h2", { textContent: "Styles" }),
     previewToolbar(() => refreshSamples(HERO)),
     styleRows,
     h("h2", { textContent: "Sizes" }),
+    h("div", { className: "toolbar" }, selectBox(sizeSelect)),
     h("div", { className: "sizes" }, sizeCols));
+}
+
+// Google-style type tester: blocks of text, each with its own kind, size, style, colours,
+// alignment and line height. The toolbar (and, for variable fonts, the axes panel) edits the
+// focused block; "Styles used above" lists every block's style.
+function typeTester(fam) {
+  const variable = isVariable(fam);
+  fam.blocks ??= EDITOR_TEXT.map(([kind, text]) => ({ kind, text, size: BLOCK_KINDS[kind][1], look: defaultLook(fam), color: "", bg: "", align: "left", lh: "" }));
+  fam.focus = Math.min(fam.focus ?? 0, fam.blocks.length - 1);
+  const block = () => fam.blocks[fam.focus];
+
+  // Blocks
+  const blocksBox = h("div", { className: "ed-blocks" });
+  const addBtn = h("button", { className: "icon-btn ed-add", title: "Add a text block", onclick: () => {
+    const b = block();
+    fam.blocks.splice(fam.focus + 1, 0, { ...b, kind: "p", size: BLOCK_KINDS.p[1], text: "", look: copyLook(b.look) });
+    fam.focus += 1;
+    drawBlocks();
+    focusText();
+  } }, icon("add_circle"));
+  let texts = [];
+  const focusText = () => texts[fam.focus]?.focus();
+  const styleBlock = (i) => {
+    const b = fam.blocks[i];
+    Object.assign(texts[i].style, lookCss(fam, b.look), { color: b.color, backgroundColor: b.bg });
+    Object.assign(texts[i].parentElement.style, { fontSize: `${b.size}px`, textAlign: b.align, lineHeight: b.lh || "normal" });
+  };
+  const drawBlocks = () => {
+    texts = fam.blocks.map((b, i) => h("span", {
+      className: "ed-text", contentEditable: "plaintext-only", spellcheck: false, textContent: b.text, "aria-label": BLOCK_KINDS[b.kind][0],
+      oninput: (e) => { b.text = e.target.innerText; },
+      onfocus: () => { if (fam.focus !== i) { fam.focus = i; drawFocus(); } },
+      onkeydown: (e) => {
+        if (e.key !== "Backspace" || b.text !== "" || fam.blocks.length === 1) return;
+        e.preventDefault();
+        fam.blocks.splice(i, 1);
+        fam.focus = Math.max(i - 1, 0);
+        drawBlocks();
+        focusText();
+      },
+    }));
+    blocksBox.replaceChildren(...texts.map((t, i) => h("div", { className: "ed-block", onclick: (e) => { if (e.target === e.currentTarget) t.focus(); } }, t)));
+    fam.blocks.forEach((_, i) => styleBlock(i));
+    drawFocus();
+  };
+
+  // Toolbar
+  const kind = h("select", { "aria-label": "Text kind",
+    onchange: () => { block().kind = kind.value; block().size = BLOCK_KINDS[kind.value][1]; update(); } },
+    Object.entries(BLOCK_KINDS).map(([k, [label]]) => h("option", { value: k, textContent: label })));
+  const sizes = [8, 12, 14, 16, 18, 20, 22, 24, 28, 32, 40, 64, 96, 120, 184, 280];
+  const size = h("select", { "aria-label": "Font size", onchange: () => setSize(Number(size.value)) });
+  const setSize = (px) => { block().size = Math.max(4, Math.min(400, px)); update(); };
+  // Static families: one entry per weight; the italic button picks the slope.
+  const weights = [];
+  fam.fonts.forEach((f, i) => { if (!weights.some((j) => (fam.fonts[j].weight ?? j) === (f.weight ?? i))) weights.push(i); });
+  const styleSel = variable ? null : h("select", { "aria-label": "Style", onchange: () => {
+    const rep = fam.fonts[Number(styleSel.value)];
+    const italic = isItalic(fam, block().look);
+    const i = fam.fonts.findIndex((f) => (f.weight ?? -1) === (rep.weight ?? -1) && f.italic === italic);
+    block().look = { font: i >= 0 ? i : Number(styleSel.value), coords: {} };
+    update();
+  } });
+  const italicBtn = hasItalic(fam) ? h("button", { className: "icon-btn", title: "Italic", onclick: () => {
+    setItalic(fam, block().look, !isItalic(fam, block().look));
+    update();
+  } }, icon("format_italic")) : null;
+  const palette = (prop, title, ic) => {
+    const btn = h("button", { className: "icon-btn", title, "aria-haspopup": "dialog" }, icon(ic));
+    btn.addEventListener("click", (e) => { e.stopPropagation(); openPalette(btn, prop); });
+    return btn;
+  };
+  const alignBtns = ["left", "center", "right", "justify"].map((a) => h("button", {
+    className: "icon-btn", title: `Align ${a}`, "data-align": a, onclick: () => { block().align = a; update(); },
+  }, icon(`format_align_${a}`)));
+  const lh = h("select", { "aria-label": "Line height", onchange: () => { block().lh = lh.value; update(); } },
+    LINE_HEIGHTS.map((v) => h("option", { value: v, textContent: v || "Default" })));
+  const sep = () => h("span", { className: "ed-sep" });
+  const bar = h("div", { className: "ed-bar" },
+    h("div", { className: "select ed-kind" }, kind, icon("arrow_drop_down")), sep(),
+    h("button", { className: "icon-btn ed-step", title: "Decrease font size", onclick: () => setSize(block().size - 1) }, icon("remove")),
+    h("div", { className: "ed-size" }, size),
+    h("button", { className: "icon-btn ed-step", title: "Increase font size", onclick: () => setSize(block().size + 1) }, icon("add")), sep(),
+    styleSel ? [h("div", { className: "select ed-style" }, styleSel, icon("arrow_drop_down")), sep()] : null,
+    italicBtn ? [italicBtn, sep()] : null,
+    palette("color", "Text colour", "format_color_text"), sep(),
+    palette("bg", "Highlight colour", "format_color_fill"), sep(),
+    alignBtns, sep(),
+    h("label", { className: "icon-btn ed-lh", title: "Line height" }, icon("format_line_spacing"), lh));
+
+  // Colour picker, shared by both colour buttons.
+  const pop = h("div", { className: "palette", role: "dialog", "aria-label": "Colour picker", hidden: true });
+  const openPalette = (btn, prop) => {
+    if (!pop.hidden && pop.dataset.prop === prop) { pop.hidden = true; return; }
+    pop.dataset.prop = prop;
+    const pick = (c) => { block()[prop] = c; pop.hidden = true; update(); };
+    const custom = h("input", { type: "color", value: block()[prop] || "#ffffff", oninput: () => { block()[prop] = custom.value; update(); } });
+    pop.replaceChildren(
+      h("div", { className: "palette-title" }, "Colour picker"),
+      h("div", { className: "palette-grid" }, PALETTE.map((c) => h("button", {
+        className: "dot" + (block()[prop] === c ? " on" : ""), title: c, style: { background: c }, onclick: () => pick(c) }))),
+      h("div", { className: "palette-title" }, "Custom"),
+      h("div", { className: "palette-foot" },
+        h("label", { className: "icon-btn", title: "Pick any colour" }, icon("add_circle"), custom),
+        h("button", { className: "btn text", onclick: () => pick("") }, "Default")));
+    pop.hidden = false;
+    const r = btn.getBoundingClientRect(), box = editor.getBoundingClientRect();
+    pop.style.left = `${Math.max(0, r.left - box.left - 120)}px`;
+    pop.style.top = `${r.bottom - box.top + 4}px`;
+  };
+  pop.addEventListener("click", (e) => e.stopPropagation());
+
+  // Variable axes (variable families only).
+  const axesBox = variable ? h("aside", { className: "axes-panel" }) : null;
+  const drawAxes = () => {
+    if (!axesBox) return;
+    const look = block().look;
+    const font = fam.fonts[look.font];
+    const base = defaultLook(fam);
+    const changed = isItalic(fam, look) || font.axes.some((a) => (look.coords[a.tag] ?? a.default) !== a.default);
+    const info = (tag) => h("button", { className: "icon-btn axis-info", title: AXIS_INFO[tag] || `The font's ${tag} axis.` }, icon("info"));
+    const rows = [];
+    if (hasItalic(fam)) {
+      const on = isItalic(fam, look);
+      rows.push(h("div", { className: "axis-head" }, h("span", {}, "Italic"), info("ital"),
+        h("button", { className: "switch" + (on ? " on" : ""), role: "switch", "aria-checked": String(on), "aria-label": "Italic",
+          onclick: () => { setItalic(fam, look, !on); update(); } }, h("span", { className: "knob" }, icon(on ? "check" : "remove")))));
+    }
+    for (const a of font.axes) {
+      if (a.tag === "ital" && hasItalic(fam)) continue;
+      const value = look.coords[a.tag] ?? a.default;
+      const named = a.tag === "wght" ? WEIGHTS : a.tag === "wdth" ? WIDTHS : null;
+      const stops = named
+        ? Object.keys(named).map(Number).filter((v) => v >= a.min && v <= a.max).map((v) => [v, `${named[v]} ${v}`])
+        : [...new Set([a.min, a.default, a.max])].map((v) => [v, `${round1(v)}`]);
+      const menu = h("select", { "aria-label": `${AXIS_NAMES[a.tag] || a.tag} presets`, onchange: () => {
+        look.coords[a.tag] = menu.value === "reset" ? a.default : Number(menu.value);
+        update();
+      } }, h("option", { value: "", textContent: `${round1(value)}`, hidden: true }),
+        stops.map(([v, label]) => h("option", { value: v, textContent: label })), h("option", { value: "reset", textContent: "Reset" }));
+      menu.value = "";
+      rows.push(h("div", { className: "axis-row" },
+        h("div", { className: "axis-head" }, h("span", {}, AXIS_NAMES[a.tag] || a.tag), info(a.tag),
+          h("label", { className: "axis-menu", title: "Presets" }, icon("list"), icon("arrow_drop_down"), menu)),
+        h("input", { type: "range", min: a.min, max: a.max, step: "any", value, "aria-label": AXIS_NAMES[a.tag] || a.tag,
+          oninput: (e) => { look.coords[a.tag] = Number(e.target.value); update({ axes: false }); } })));
+    }
+    axesBox.replaceChildren(
+      h("div", { className: "axes-title" }, h("span", {}, "Variable Axes"),
+        h("button", { className: "icon-btn", title: "Reset all axes", disabled: !changed,
+          onclick: () => { block().look = copyLook(base); update(); } }, icon("refresh"))),
+      ...rows);
+  };
+
+  // Styles used above
+  const usedBox = h("div", { className: "used-rows" });
+  const usedLabel = (b) => {
+    if (!variable) return [lookLabel(fam, b.look)];
+    const font = fam.fonts[b.look.font];
+    return [`Size: ${b.size}`, hasItalic(fam) ? `Italic: ${isItalic(fam, b.look) ? 1 : 0}` : null,
+      ...font.axes.filter((a) => !(a.tag === "ital" && hasItalic(fam))).reverse()
+        .map((a) => `${AXIS_NAMES[a.tag] || a.tag}: ${round1(b.look.coords[a.tag] ?? a.default)}`),
+      BLOCK_KINDS[b.kind][0]];
+  };
+  const drawUsed = () => usedBox.replaceChildren(...fam.blocks.map((b, i) => h("div", {
+    className: "used-row" + (i === fam.focus ? " focused" : ""), onclick: () => texts[i].focus() },
+    h("div", {}, usedLabel(b).filter(Boolean).map((t) => h("span", { textContent: t }))))));
+
+  // Redraw everything that shows the focused block's settings.
+  const drawFocus = () => {
+    const b = block();
+    blocksBox.querySelectorAll(".ed-block").forEach((el, i) => {
+      el.classList.toggle("focused", i === fam.focus);
+      if (i === fam.focus) el.append(addBtn);
+    });
+    kind.value = b.kind;
+    size.replaceChildren(...[...new Set([...sizes, b.size])].sort((x, y) => x - y).map((n) => h("option", { value: n, textContent: `${n}px` })));
+    size.value = b.size;
+    if (styleSel) {
+      styleSel.replaceChildren(...weights.map((i) => h("option", { value: i, textContent: styleLabel(fam, fam.fonts[i]).replace(/\s*italic$/i, "") })));
+      styleSel.value = weights.find((i) => (fam.fonts[i].weight ?? i) === (fam.fonts[b.look.font].weight ?? b.look.font)) ?? weights[0];
+    }
+    if (italicBtn) {
+      italicBtn.classList.toggle("on", isItalic(fam, b.look));
+      italicBtn.disabled = slopeTwin(fam, b.look, !isItalic(fam, b.look)) == null;
+    }
+    alignBtns.forEach((btn) => btn.classList.toggle("on", btn.dataset.align === b.align));
+    lh.value = b.lh;
+    drawAxes();
+    drawUsed();
+  };
+  const update = ({ axes = true } = {}) => {
+    styleBlock(fam.focus);
+    if (axes) drawFocus();
+    else drawUsed();
+  };
+
+  const editor = h("div", { className: "editor" }, bar, blocksBox,
+    h("div", { className: "used" }, h("div", { className: "used-title" }, "Styles used above"), usedBox), pop);
+  drawBlocks();
+  refreshers.push(drawFocus);
+  return h("div", { className: "playground" + (variable ? "" : " static") }, axesBox, editor);
 }
 
 function licenseView(fam) {
@@ -1236,10 +1545,11 @@ const GUIDE = [
     </ul>
     <p>If nothing matches, the page lists your active filters so you can remove them one at a time.</p>` },
   { id: "inspect", title: "Inspect a family", icon: "type_specimen", body: `
-    <p>Click a family to open its page. The bar under the search stays in place while you scroll.</p>
+    <p>Click a family to open its page. The tabs bar stays in place while you scroll.</p>
     <ul>
-      <li><b>Specimen</b>: a large editable sample, the style chooser and variable axes, a type tester with size and alignment,
-      every style drawn in itself, and samples at display and text sizes.</li>
+      <li><b>Specimen</b>: a large editable sample; a type tester whose blocks each get their own kind, size, style, colours,
+      alignment and line height (variable fonts get an axes panel beside it); every style drawn in itself, including each named
+      weight of a variable font; and samples at display and text sizes.</li>
       <li><b>License</b>: the font's metadata, its license text and its embedding permission.</li>
       <li><b>Glyphs</b>: every character the font maps, grouped by Unicode block. Hover a glyph to see it large on the right.</li>
     </ul>` },
@@ -1375,6 +1685,7 @@ function route() {
 }
 window.addEventListener("hashchange", () => { if (!route()) window.scrollTo(0, 0); });
 $("scrim").addEventListener("click", () => openFilters(false));
+document.addEventListener("click", () => document.querySelectorAll(".palette").forEach((p) => { p.hidden = true; }));
 
 // The server's port changes every run, so a saved choice only lasts for this session's origin;
 // otherwise follow the system theme.
