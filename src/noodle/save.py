@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 
 from .catalog import Catalog, Entry
 from .edits import apply_edits, final_names
-from .errors import MsyfWarning
+from .errors import NoodleWarning
 
 FORMATS = ("desktop", "web")
 
@@ -30,7 +30,7 @@ def save(
     unwrapped from WOFF/WOFF2, with no outline conversion. `web` writes WOFF2.
     `edits` (by entry id) are applied to the written copy. A subset group is
     merged into one file; if merging fails, each subset is written separately
-    (with the group's edits) and an `MsyfWarning` is issued.
+    (with the group's edits) and an `NoodleWarning` is issued.
     Entries in `raw` (typically unparseable ones) are written as their original
     captured bytes, named from the URL basename (for a `data:` URL, the entry id
     plus an extension for its media type), regardless of `format`.
@@ -53,7 +53,7 @@ def save(
                 f"Could not merge the {len(entry.subsets)} subsets of "
                 f"{_stem(entry, final.family, final.style)} "
                 f"({type(e).__name__}: {e}); saving them as separate files.",
-                MsyfWarning,
+                NoodleWarning,
                 stacklevel=2,
             )
             parts = [(s, s.open_font()) for s in entry.subsets]

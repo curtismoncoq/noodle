@@ -1,6 +1,6 @@
 """Entries report weight and italic, so the page can order a family's styles."""
 
-from msyf import scan
+from noodle import scan
 
 
 def test_scan_reports_weight_and_italic(fixture_site):

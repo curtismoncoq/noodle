@@ -1,6 +1,6 @@
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
+from noodle import save, scan
 
 OFL = (
     "This Font Software is licensed under the SIL Open Font License, Version 1.1. "

@@ -1,6 +1,6 @@
 """Settings resolution: where fonts are saved and in which format.
 
-Defaults come from `~/.config/msyf/config.toml` (optional keys `out_dir` and
+Defaults come from `~/.config/noodle/config.toml` (optional keys `out_dir` and
 `format`); a missing file is fine.
 """
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from .errors import MsyfError
+from .errors import NoodleError
 from .save import FORMATS
 
 DEFAULT_FORMAT = "desktop"
@@ -40,20 +40,20 @@ def resolve_dest(url: str, out: str | Path | None = None) -> Path:
 
 
 def _load_config() -> dict[str, Any]:
-    path = Path.home() / ".config" / "msyf" / "config.toml"
+    path = Path.home() / ".config" / "noodle" / "config.toml"
     try:
         with path.open("rb") as f:
             config = tomllib.load(f)
     except FileNotFoundError:
         return {}
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
-        raise MsyfError(f"{path}: invalid TOML: {e}") from None
+        raise NoodleError(f"{path}: invalid TOML: {e}") from None
 
     for key in config.keys() - {"out_dir", "format"}:
-        raise MsyfError(f"{path}: unknown key {key!r} (expected out_dir or format)")
+        raise NoodleError(f"{path}: unknown key {key!r} (expected out_dir or format)")
     out_dir = config.get("out_dir")
     if out_dir is not None and (not isinstance(out_dir, str) or not out_dir):
-        raise MsyfError(f"{path}: out_dir must be a non-empty path string")
+        raise NoodleError(f"{path}: out_dir must be a non-empty path string")
     if config.get("format", DEFAULT_FORMAT) not in FORMATS:
-        raise MsyfError(f'{path}: format must be "desktop" or "web", got {config["format"]!r}')
+        raise NoodleError(f'{path}: format must be "desktop" or "web", got {config["format"]!r}')
     return config

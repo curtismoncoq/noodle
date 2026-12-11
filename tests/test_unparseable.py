@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from msyf import save, scan
+from noodle import save, scan
 
 FONTS = Path(__file__).parent / "fixtures" / "fonts"
 

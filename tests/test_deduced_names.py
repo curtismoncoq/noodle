@@ -2,7 +2,7 @@
 
 from fontTools.ttLib import TTFont
 
-from msyf import save, scan
+from noodle import save, scan
 
 
 def test_scan_deduces_names_from_font_face_and_url(fixture_site):

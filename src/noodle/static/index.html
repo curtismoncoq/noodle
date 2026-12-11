@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>msyf</title>
+<title>Noodle Fonts</title>
 <link rel="icon" href="data:,">
 <style>
   @font-face { font-family: "Noodle Sans Flex"; src: url(/static/fonts/NoodleSansFlex-Regular.ttf) format("truetype"); font-weight: 400 520; font-display: block; }
@@ -725,7 +725,7 @@ function editsFor(fam, font) {
 }
 
 function fontCss(fam, font, size) {
-  const css = { fontFamily: `"msyf-${font.id}", monospace` };
+  const css = { fontFamily: `"noodle-${font.id}", monospace` };
   if (size) css.fontSize = `${size}px`;
   if (font.axes.length) {
     css.fontVariationSettings = font.axes.map((a) => `"${a.tag}" ${fam.axisValues[a.tag] ?? a.default}`).join(", ");
@@ -1209,7 +1209,7 @@ function setItalic(fam, look, italic) {
 
 function lookCss(fam, look) {
   const font = fam.fonts[look.font];
-  const css = { fontFamily: `"msyf-${font.id}", monospace`, fontVariationSettings: "" };
+  const css = { fontFamily: `"noodle-${font.id}", monospace`, fontVariationSettings: "" };
   if (font.axes.length) css.fontVariationSettings = font.axes.map((a) => `"${a.tag}" ${look.coords[a.tag] ?? a.default}`).join(", ");
   return css;
 }
@@ -1610,15 +1610,15 @@ function glyphsView(fam, i) {
 // Static, authored copy (trusted HTML). Each section gets an id so #guide/<id> and #faq/<id> deep-link to it.
 const GUIDE = [
   { id: "capture", title: "Capture a site's fonts", icon: "language", body: `
-    <p>Run msyf with the address of any web page:</p>
-    <pre><code>msyf https://example.com</code></pre>
+    <p>Run noodle with the address of any web page:</p>
+    <pre><code>noodle https://example.com</code></pre>
     <p>It opens the page in headless Google Chrome, waits for the network to go quiet, scrolls to the bottom and waits again,
     then collects every font the page loaded: fonts from <code>@font-face</code> rules, fonts injected by scripts and fonts
     embedded as <code>data:</code> URIs. When it's done, this page opens in your browser.</p>
     <h3>Pages behind a cookie banner or a login</h3>
     <p>Add <code>--headed</code> to see the browser. Accept the banner, sign in or click around until the text you care about
     is on screen, then press Enter in the terminal to collect the fonts.</p>
-    <pre><code>msyf https://example.com --headed</code></pre>` },
+    <pre><code>noodle https://example.com --headed</code></pre>` },
   { id: "browse", title: "Browse and preview", icon: "view_list", body: `
     <p>The <b>Fonts</b> page shows one row per family, drawn in its own typeface. Switch between <b>Row</b> and <b>Grid</b> on the
     right, and use the search bar to find a family by name.</p>
@@ -1641,7 +1641,7 @@ const GUIDE = [
       <li><b>Glyphs</b>: every character the font maps, grouped by Unicode block. Hover a glyph to see it large on the right.</li>
     </ul>` },
   { id: "rename", title: "Fix names and metadata", icon: "edit", body: `
-    <p>Fonts served on the web often carry stripped or scrambled names. msyf names them from the <code>@font-face</code> rule
+    <p>Fonts served on the web often carry stripped or scrambled names. noodle names them from the <code>@font-face</code> rule
     and the file name when their own names are unusable, and you can change anything before saving.</p>
     <ol>
       <li>Click the family name at the top of its page and type a new one.</li>
@@ -1664,7 +1664,7 @@ const GUIDE = [
       <code>out_dir</code>, or <code>~/Downloads</code>.</li>
     </ol>
     <p>Fonts served as several <code>unicode-range</code> pieces are merged back into one file. Saving, or
-    <b>Cancel without saving</b>, ends the session; run msyf again to capture another site.</p>` },
+    <b>Cancel without saving</b>, ends the session; run noodle again to capture another site.</p>` },
 ];
 
 const FAQ = [
@@ -1676,25 +1676,25 @@ const FAQ = [
       can be used and redistributed under their terms. Check the License tab, and buy a license from the foundry when you need one.</p>`],
     ["formats", "Which formats can I save?", `<p><b>Desktop</b> writes the font's native format: <code>.ttf</code> for TrueType outlines,
       <code>.otf</code> for CFF outlines. <b>Web</b> writes WOFF2. You can set the default with <code>format</code> in
-      <code>~/.config/msyf/config.toml</code>.</p>`],
+      <code>~/.config/noodle/config.toml</code>.</p>`],
     ["where", "Where are my fonts saved?", `<p>In a folder named after the site's domain, inside the folder you pass with
-      <code>--out</code>. Without it, msyf uses <code>out_dir</code> from your config, then <code>~/Downloads</code>.
+      <code>--out</code>. Without it, noodle uses <code>out_dir</code> from your config, then <code>~/Downloads</code>.
       The selection page shows the exact path.</p>`],
   ]},
   { id: "privacy", title: "Privacy", items: [
     ["local", "Does anything leave my computer?", `<p>No. The site is loaded by a browser running on your machine, this page is served by
       a local server that only listens on your computer, and fonts are written to your own folder. Nothing is uploaded.</p>`],
-    ["cookies", "Does msyf use my browser's logins?", `<p>No. Each run starts a fresh browser with no cookies or history. Use
+    ["cookies", "Does noodle use my browser's logins?", `<p>No. Each run starts a fresh browser with no cookies or history. Use
       <code>--headed</code> if you need to sign in first.</p>`],
   ]},
   { id: "troubleshooting", title: "Troubleshooting", items: [
     ["missing", "Some fonts are missing", `<p>Some sites only load fonts after you interact: closing a cookie banner, signing in or
       opening a menu. Run with <code>--headed</code>, do whatever reveals the text, then press Enter in the terminal.</p>`],
-    ["axes", "Why does a family have fewer styles or axes than the site shows?", `<p>msyf keeps the files the site actually
+    ["axes", "Why does a family have fewer styles or axes than the site shows?", `<p>noodle keeps the files the site actually
       downloaded, nothing more. Type specimen sites often load a cut-down font with a single axis, and send other styles or axes only
       as tiny files holding the letters of the preview you're looking at. Moving a slider on the site doesn't change that: the full
       font is never sent.</p>`],
-    ["names", "Why do some fonts have odd names?", `<p>Web fonts are often served with their names stripped or replaced. msyf falls
+    ["names", "Why do some fonts have odd names?", `<p>Web fonts are often served with their names stripped or replaced. noodle falls
       back to the name in the site's <code>@font-face</code> rule and the font's URL, and groups styles that agree. If it still
       gets a family wrong, open <a href="#debug">Debug</a> in the sidebar: it shows what each font was named from, and lets you group
       fonts into one family and fix their style names.</p>`],
@@ -1703,8 +1703,8 @@ const FAQ = [
     ["glyphs", "Why are some characters missing from the Glyphs tab?", `<p>Sites often serve a subset that only contains the characters
       they need, and the Glyphs tab shows what was captured. Glyphs that aren't mapped to a character, such as ligatures and
       alternates, aren't listed either.</p>`],
-    ["chrome", "msyf says it can't find Chrome", `<p>Install Google Chrome, or run <code>uv run playwright install chromium</code>
-      and msyf will use that instead.</p>`],
+    ["chrome", "noodle says it can't find Chrome", `<p>Install Google Chrome, or run <code>uv run playwright install chromium</code>
+      and noodle will use that instead.</p>`],
   ]},
 ];
 
@@ -1848,7 +1848,7 @@ function renderDebug() {
   $("main").replaceChildren(
     h("h1", { className: "doc-title debug-title", textContent: "Debug" }),
     h("p", { className: "debug-intro" }, `${families.reduce((n, f) => n + f.fonts.length, 0)} fonts in ${families.length} families. `,
-      "Each row shows what msyf read from the font, its ", h("code", {}, "@font-face"), " rule and its URL. ",
+      "Each row shows what noodle read from the font, its ", h("code", {}, "@font-face"), " rule and its URL. ",
       "Tick fonts and name a family to group them, or edit a family or style in place. Changes apply everywhere, including what you save."),
     h("div", { className: "debug-cols" }, h("span"), h("span", {}, "Sample"), h("span", {}, "Family"), h("span", {}, "Style"),
       h("span", {}, "Weight"), h("span", {}, "Evidence")),
@@ -1887,11 +1887,11 @@ document.addEventListener("click", () => document.querySelectorAll(".palette").f
 // otherwise follow the system theme.
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem("msyf-theme", theme); } catch {}
+  try { localStorage.setItem("noodle-theme", theme); } catch {}
   $("theme").replaceChildren(icon(theme === "dark" ? "light_mode" : "dark_mode"));
   $("theme").title = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
 }
-setTheme(localStorage.getItem("msyf-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+setTheme(localStorage.getItem("noodle-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 $("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") openFilters(false); });
 $("search").addEventListener("input", (e) => {
@@ -1910,7 +1910,7 @@ async function load() {
   ui.format = state.format;
   for (const font of state.fonts) {
     if (font.error) continue;
-    new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`).load()
+    new FontFace("noodle-" + font.id, `url(/fonts/${font.id})`).load()
       .then((f) => document.fonts.add(f)).catch(() => {});
   }
   buildFamilies(state.fonts);

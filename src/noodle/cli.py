@@ -1,4 +1,4 @@
-"""Command-line entry point: `msyf <url> [--out DIR] [--headed]`."""
+"""Command-line entry point: `noodle <url> [--out DIR] [--headed]`."""
 
 import argparse
 import io
@@ -6,13 +6,13 @@ import sys
 import webbrowser
 
 from .config import resolve
-from .errors import MsyfError
+from .errors import NoodleError
 from .scan import scan
 from .server import PreviewServer
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="msyf", description="Grab a website's fonts.")
+    parser = argparse.ArgumentParser(prog="noodle", description="Grab a website's fonts.")
     parser.add_argument("url")
     parser.add_argument("--out", help="folder to save into (default: config out_dir, else ~/Downloads)")
     parser.add_argument("--headed", action="store_true", help="show the browser")
@@ -44,15 +44,15 @@ def main(argv: list[str] | None = None) -> int:
             print("Cancelled; nothing saved.", file=sys.stderr)
             return 130
         for warning in server.saved_warnings:
-            print(f"msyf: warning: {warning}", file=sys.stderr)
+            print(f"noodle: warning: {warning}", file=sys.stderr)
         for path in server.saved_paths:
             print(path)
         return 0
     except KeyboardInterrupt:
         print("\nCancelled; nothing saved.", file=sys.stderr)
         return 130
-    except MsyfError as e:
-        print(f"msyf: {e}", file=sys.stderr)
+    except NoodleError as e:
+        print(f"noodle: {e}", file=sys.stderr)
         return 1
     finally:
         if catalog is not None:

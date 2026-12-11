@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from msyf import MsyfError, scan
+from noodle import NoodleError, scan
 
 
 def test_font_served_from_browser_cache_is_still_captured(fixture_site):
@@ -42,7 +42,7 @@ def test_missing_chrome_hint_prints_a_runnable_install_command(fixture_site, mon
     monkeypatch.setattr(BrowserType, "launch", not_installed)
     monkeypatch.setattr(sys, "executable", "/Applications/My Tools/python3")
 
-    with pytest.raises(MsyfError) as excinfo:
+    with pytest.raises(NoodleError) as excinfo:
         scan(f"{fixture_site}/index.html")
 
     assert "'/Applications/My Tools/python3' -m playwright install chromium" in str(excinfo.value)

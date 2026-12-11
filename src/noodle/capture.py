@@ -12,7 +12,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Request
 from playwright.sync_api import sync_playwright
 
-from .errors import MsyfError
+from .errors import NoodleError
 
 FONT_EXTENSIONS = (".woff2", ".woff", ".ttf", ".otf")
 # Signatures sniffed in non-font responses. Apple's legacy "true" tag is left
@@ -152,7 +152,7 @@ def _launch(p, headed: bool):
         return p.chromium.launch(headless=not headed)
     except PlaywrightError as e:
         install = shlex.join([sys.executable, "-m", "playwright", "install", "chromium"])
-        raise MsyfError(
+        raise NoodleError(
             f"Google Chrome isn't installed. Install it, or run `{install}` and try again."
         ) from e
 
@@ -184,7 +184,7 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
             try:
                 page.goto(url, wait_until="load")
             except PlaywrightError as e:
-                raise MsyfError(f"Could not load {url}: {str(e).splitlines()[0]}") from e
+                raise NoodleError(f"Could not load {url}: {str(e).splitlines()[0]}") from e
             _wait_for_network_idle(page, activity)
             page.evaluate("window.scrollTo(0, document.body?.scrollHeight ?? 0)")
             activity["last"] = time.monotonic()  # give lazy loaders time to start

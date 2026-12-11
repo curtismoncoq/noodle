@@ -241,7 +241,7 @@ def _dedupe(captures: list[Capture]) -> list[list[Capture]]:
 
 
 def build_catalog(url: str, captures: list[Capture]) -> Catalog:
-    tempdir = Path(tempfile.mkdtemp(prefix="msyf-"))
+    tempdir = Path(tempfile.mkdtemp(prefix="noodle-"))
     entries = []
     faces = {}
     for group in _dedupe(captures):
