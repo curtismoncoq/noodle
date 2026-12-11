@@ -90,6 +90,13 @@ def _track_network(page) -> dict:
     return state
 
 
+def _disable_cache(page) -> None:
+    """Responses served from the browser cache have no body to read."""
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Network.enable")
+    cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})
+
+
 def _track_data_url_fonts(page) -> list[str]:
     """Collect `data:` URL fonts the page loads.
 
@@ -157,6 +164,7 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
                     sheets.append(r)
 
             page.on("response", on_response)
+            _disable_cache(page)
             activity = _track_network(page)
             data_urls = _track_data_url_fonts(page)
             try:
