@@ -4,7 +4,10 @@ Grab, preview and save the fonts a website loads.
 
 ```sh
 noodle <url> [--out DIR] [--headed]
+noodle                    # asks for the website, whether to show the browser, and where to save
 ```
+
+`https://` is added when the address has no scheme, so `noodle example.com` works.
 
 noodle opens the page in headless Google Chrome, waits for the network to go
 idle, scrolls to the bottom and waits again, then captures every font it
