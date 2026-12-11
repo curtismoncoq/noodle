@@ -23,14 +23,15 @@ def main(argv: list[str] | None = None) -> int:
     catalog = None
     try:
         settings = resolve(args.url, args.out)
-        print(f"Scanning {args.url} …")
+        print(f"Loading {args.url} …")
         catalog = scan(args.url, headed=args.headed)
+        if not catalog.entries:
+            print(f"No fonts found on {args.url}; nothing to preview.")
+            return 0
         print(f"Found {len(catalog.entries)} font(s).")
         for entry in catalog.entries:
             if entry.error:
                 print(f"Warning: could not parse {entry.source_urls[0]}: {entry.error}", file=sys.stderr)
-        if not catalog.entries:
-            return 0
         server = PreviewServer(catalog, settings.dest, settings.format)
         server.start()
         try:

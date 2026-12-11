@@ -6,10 +6,14 @@ Grab, preview and save the fonts a website loads.
 msyf <url> [--out DIR] [--headed]
 ```
 
-msyf opens the page in headless Google Chrome, captures every font it loads,
-and opens a local preview page. Pick **Desktop** (native `.ttf`/`.otf`) or
+msyf opens the page in headless Google Chrome, waits for the network to go
+idle, scrolls to the bottom and waits again, then captures every font it
+loaded (including JS-injected and `data:` URI fonts) and opens a local preview
+page. `--headed` shows the browser and waits for Enter, so you can get past
+cookie walls or logins first. Pick **Desktop** (native `.ttf`/`.otf`) or
 **Web** (WOFF2) and click **Save** to write the fonts into `--out` (default:
-config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. Ctrl-C cancels without saving.
+config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. Ctrl-C
+cancels without saving.
 
 ## Config
 
@@ -28,7 +32,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Google Chrome.
 uv tool install -e .     # puts `msyf` on your PATH; local edits apply immediately
 ```
 
-Without Chrome, run `uv run playwright install chromium`.
+Without Chrome, run `uv run playwright install chromium`; msyf falls back to it.
 
 ## Develop
 
