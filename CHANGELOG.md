@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- MIT license, CI, contributing guide, issue and pull request templates.
+
+## [0.1.0] - 2026-12-11
+
+### Added
+
+- `noodle <url>` captures every font a page loads in Chrome, including
+  JavaScript-injected and `data:` URI fonts, then opens a local preview page.
+- `noodle` with no arguments asks for the website, whether to show the browser
+  and where to save, with coloured prompts and highlighted defaults.
+- `https://` is added to addresses without a scheme.
+- **Noodle Fonts** preview page styled after Google Fonts: a searchable,
+  filterable family list (rows or grid), light and dark themes, Guide and FAQ
+  pages.
+- Specimen page with a block type tester, size samples and a styles list;
+  variable fonts get a Variable Axes panel, an Italic toggle and named-weight
+  styles.
+- Glyphs tab showing every mapped character, and a License tab for metadata,
+  license and embedding permissions.
+- Editing of family and style names, metadata and license fields before saving.
+- Debug page showing the evidence behind each font's name, where fonts can be
+  regrouped into families and their styles renamed.
+- Saving as Desktop (`.ttf`/`.otf`) or Web (WOFF2) files, with subsets merged
+  and name records rewritten.
+- Name deduction for fonts with missing or junk names, from their `@font-face`
+  rule and URL.
+- Optional `~/.config/noodle/config.toml` for the output folder and default
+  format.
+
+[Unreleased]: https://github.com/curtismoncoq/noodle/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/curtismoncoq/noodle/releases/tag/v0.1.0

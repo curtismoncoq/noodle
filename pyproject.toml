@@ -1,8 +1,10 @@
 [project]
 name = "noodle"
 version = "0.1.0"
-description = "Grab, preview, edit and save a website's fonts"
+description = "Grab, preview, edit and save the fonts a website loads."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "playwright>=1.48",
