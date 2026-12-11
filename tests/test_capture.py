@@ -1,6 +1,10 @@
 """Capture edge cases: caching, redirects, sniffing, odd CSS and pages."""
 
-from msyf import scan
+import sys
+
+import pytest
+
+from msyf import MsyfError, scan
 
 
 def test_font_served_from_browser_cache_is_still_captured(fixture_site):
@@ -27,3 +31,18 @@ def test_font_face_src_written_as_uppercase_url_is_matched(fixture_site):
     with scan(f"{fixture_site}/uppercase-url.html") as catalog:
         [entry] = catalog.entries
         assert len(entry.subsets) == 3
+
+
+def test_missing_chrome_hint_prints_a_runnable_install_command(fixture_site, monkeypatch):
+    from playwright.sync_api import BrowserType, Error
+
+    def not_installed(self, **kwargs):
+        raise Error("Executable doesn't exist")
+
+    monkeypatch.setattr(BrowserType, "launch", not_installed)
+    monkeypatch.setattr(sys, "executable", "/Applications/My Tools/python3")
+
+    with pytest.raises(MsyfError) as excinfo:
+        scan(f"{fixture_site}/index.html")
+
+    assert "'/Applications/My Tools/python3' -m playwright install chromium" in str(excinfo.value)

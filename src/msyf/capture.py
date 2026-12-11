@@ -1,6 +1,8 @@
 """Browser capture: load a page in Chrome and collect the font bytes it receives."""
 
 import re
+import shlex
+import sys
 import time
 import urllib.request
 from dataclasses import dataclass
@@ -146,9 +148,9 @@ def _launch(p, headed: bool):
     try:
         return p.chromium.launch(headless=not headed)
     except PlaywrightError as e:
+        install = shlex.join([sys.executable, "-m", "playwright", "install", "chromium"])
         raise MsyfError(
-            "Google Chrome isn't installed. Install it, or run "
-            "`uv run playwright install chromium` and try again."
+            f"Google Chrome isn't installed. Install it, or run `{install}` and try again."
         ) from e
 
 
