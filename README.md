@@ -8,8 +8,17 @@ msyf <url> [--out DIR] [--headed]
 
 msyf opens the page in headless Google Chrome, captures every font it loads,
 and opens a local preview page. Pick **Desktop** (native `.ttf`/`.otf`) or
-**Web** (WOFF2) and click **Save** to write the fonts into `--out` (default
-`~/Downloads`), inside a `<domain>/` folder. Ctrl-C cancels without saving.
+**Web** (WOFF2) and click **Save** to write the fonts into `--out` (default:
+config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. Ctrl-C cancels without saving.
+
+## Config
+
+`~/.config/msyf/config.toml` is optional:
+
+```toml
+out_dir = "~/Fonts"   # used when --out isn't given (default ~/Downloads)
+format = "web"        # "desktop" (default) or "web": where the Save toggle starts
+```
 
 ## Install
 
