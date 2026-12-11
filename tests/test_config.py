@@ -65,3 +65,15 @@ def test_invalid_config_raises_a_one_line_error(home, text, message):
 
     assert message in str(excinfo.value)
     assert "\n" not in str(excinfo.value)
+
+
+def test_config_with_invalid_utf8_raises_a_one_line_error(home):
+    path = home / ".config" / "msyf" / "config.toml"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b'out_dir = "~/Fonts\xff"\n')
+
+    with pytest.raises(MsyfError) as excinfo:
+        resolve(URL)
+
+    assert "config.toml" in str(excinfo.value)
+    assert "\n" not in str(excinfo.value)

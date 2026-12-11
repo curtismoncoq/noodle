@@ -46,7 +46,7 @@ def _load_config() -> dict[str, Any]:
             config = tomllib.load(f)
     except FileNotFoundError:
         return {}
-    except tomllib.TOMLDecodeError as e:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise MsyfError(f"{path}: invalid TOML: {e}") from None
 
     for key in config.keys() - {"out_dir", "format"}:
