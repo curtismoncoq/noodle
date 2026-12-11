@@ -10,7 +10,8 @@
   h1 { font-size: 20px; margin: 0; }
   .dest { color: #666; font-size: 13px; }
   .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
-  .card.error { opacity: 0.5; }
+  .card.error { color: #888; background: #f6f6f6; }
+  .raw { display: inline-flex; gap: 6px; margin-top: 8px; font-size: 13px; color: #111; }
   .card.off { opacity: 0.5; }
   .head { display: flex; align-items: center; gap: 8px; }
   .name { font-weight: 600; }
@@ -146,6 +147,7 @@ function editor(font, title) {
   wrap.append(nameGrid, derived, advanced, metaGrid);
   return wrap;
 }
+const raw = new Set();  // ids of unparseable fonts to save as their original bytes
 
 function card(font) {
   const el = document.createElement("div");
@@ -176,8 +178,22 @@ function card(font) {
   }
   const meta = document.createElement("div");
   meta.className = "meta";
-  meta.textContent = font.error || font.source_urls.join(" ");
+  meta.textContent = font.source_urls.join(" ");
   el.append(head, meta);
+  if (font.error) {
+    const error = document.createElement("div");
+    error.className = "meta";
+    error.textContent = font.error;
+    const rawLabel = document.createElement("label");
+    rawLabel.className = "raw";
+    const rawBox = document.createElement("input");
+    rawBox.type = "checkbox";
+    rawBox.addEventListener("change", () => {
+      rawBox.checked ? raw.add(font.id) : raw.delete(font.id);
+    });
+    rawLabel.append(rawBox, " Save raw file as-is");
+    el.append(error, rawLabel);
+  }
   if (!font.error) {
     const face = new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`);
     face.load().then((f) => document.fonts.add(f)).catch(() => {});
@@ -272,7 +288,7 @@ $("save").addEventListener("click", async () => {
   const res = await fetch("/api/save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ selection, edits: edited, format, raw: [] }),
+    body: JSON.stringify({ selection, edits: edited, format, raw: [...raw] }),
   });
   const body = await res.json();
   if (!res.ok) {

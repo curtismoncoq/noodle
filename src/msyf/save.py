@@ -2,6 +2,7 @@
 
 import re
 import warnings
+from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlparse
 
@@ -20,6 +21,7 @@ def save(
     edits: dict[str, dict],
     format: str,
     dest: Path,
+    raw: Sequence[str] = (),
 ) -> list[Path]:
     """Write each selected entry into `dest` (created if needed); return the paths.
 
@@ -28,6 +30,8 @@ def save(
     `edits` (by entry id) are applied to the written copy. A subset group is
     merged into one file; if merging fails, each subset is written separately
     (with the group's edits) and an `MsyfWarning` is issued.
+    Entries in `raw` (typically unparseable ones) are written as their original
+    captured bytes, named from the URL basename, regardless of `format`.
     """
     if format not in FORMATS:
         raise ValueError(f"unsupported format: {format!r}")
@@ -53,6 +57,13 @@ def save(
             parts = [(s, s.open_font()) for s in entry.subsets]
         for part, font in parts:
             paths.append(_write(dest, part, font, format, entry_edits))
+    for entry_id in raw:
+        entry = catalog.get(entry_id)
+        basename = _url_basename(entry)
+        stem = _sanitise(basename.stem) or entry.id
+        path = _unique_path(dest, stem, _sanitise(basename.suffix))
+        path.write_bytes(entry.data)
+        paths.append(path)
     return paths
 
 
@@ -79,8 +90,11 @@ def _stem(entry: Entry, family: str | None, style: str | None) -> str:
         stem = _sanitise(f"{family}-{style}" if style else family)
         if stem:
             return stem
-    basename = PurePosixPath(unquote(urlparse(entry.source_urls[0]).path)).stem
-    return _sanitise(basename) or entry.id
+    return _sanitise(_url_basename(entry).stem) or entry.id
+
+
+def _url_basename(entry: Entry) -> PurePosixPath:
+    return PurePosixPath(unquote(urlparse(entry.source_urls[0]).path))
 
 
 def _unique_path(dest: Path, stem: str, ext: str) -> Path:
