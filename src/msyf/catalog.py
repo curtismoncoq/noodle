@@ -43,11 +43,21 @@ class Axis:
 
 
 @dataclass
+class Metadata:
+    version: str | None = None
+    designer: str | None = None
+    vendor: str | None = None
+    vendor_id: str | None = None  # OS/2 achVendID
+    copyright: str | None = None
+
+
+@dataclass
 class Entry:
     id: str
     source_urls: list[str]
     path: Path  # captured bytes, in the catalog's temp dir
     names: Names = field(default_factory=Names)
+    metadata: Metadata = field(default_factory=Metadata)
     flavour: str | None = None  # "truetype" | "cff"
     blocks: list[Block] = field(default_factory=list)  # mapped code points only
     axes: list[Axis] = field(default_factory=list)  # empty for static fonts
@@ -126,6 +136,13 @@ def _parse(entry: Entry) -> None:
             Axis(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes
         ]
     entry.icon = sum(map(_is_private_use, cmap)) * 2 > len(cmap)
+    entry.metadata = Metadata(
+        version=get(5),
+        designer=get(9),
+        vendor=get(8),
+        vendor_id=font["OS/2"].achVendID.strip() if "OS/2" in font else None,
+        copyright=get(0),
+    )
     if "glyf" in font:
         entry.flavour = "truetype"
     elif "CFF " in font or "CFF2" in font:
@@ -220,6 +237,7 @@ def _group_subsets(
             source_urls=[u for m in members for u in m.source_urls],
             path=tempdir / group_id,
             names=members[0].names,
+            metadata=members[0].metadata,
             flavour=members[0].flavour,
             axes=members[0].axes,
             subsets=members,

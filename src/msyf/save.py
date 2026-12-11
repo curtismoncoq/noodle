@@ -8,6 +8,7 @@ from urllib.parse import unquote, urlparse
 from fontTools.ttLib import TTFont
 
 from .catalog import Catalog, Entry
+from .edits import apply_edits, final_names
 from .errors import MsyfWarning
 
 FORMATS = ("desktop", "web")
@@ -23,9 +24,10 @@ def save(
     """Write each selected entry into `dest` (created if needed); return the paths.
 
     `desktop` writes the native sfnt flavour (.ttf for glyf, .otf for CFF),
-    unwrapped from WOFF/WOFF2, with no outline conversion. `web` writes WOFF2. A subset group is
+    unwrapped from WOFF/WOFF2, with no outline conversion. `web` writes WOFF2.
+    `edits` (by entry id) are applied to the written copy. A subset group is
     merged into one file; if merging fails, each subset is written separately
-    and an `MsyfWarning` is issued.
+    (with the group's edits) and an `MsyfWarning` is issued.
     """
     if format not in FORMATS:
         raise ValueError(f"unsupported format: {format!r}")
@@ -34,31 +36,36 @@ def save(
     paths = []
     for entry_id in selection:
         entry = catalog.get(entry_id)
+        entry_edits = edits.get(entry_id, {})
         try:
             parts = [(entry, entry.open_font())]
         except Exception as e:
             if not entry.subsets:
                 raise
+            final = final_names(entry.names, entry_edits)
             warnings.warn(
-                f"Could not merge the {len(entry.subsets)} subsets of {_stem(entry)} "
+                f"Could not merge the {len(entry.subsets)} subsets of "
+                f"{_stem(entry, final.family, final.style)} "
                 f"({type(e).__name__}: {e}); saving them as separate files.",
                 MsyfWarning,
                 stacklevel=2,
             )
             parts = [(s, s.open_font()) for s in entry.subsets]
         for part, font in parts:
-            paths.append(_write(dest, part, font, format))
+            paths.append(_write(dest, part, font, format, entry_edits))
     return paths
 
 
-def _write(dest: Path, entry: Entry, font: TTFont, format: str) -> Path:
+def _write(dest: Path, entry: Entry, font: TTFont, format: str, entry_edits: dict) -> Path:
+    apply_edits(font, entry.names, entry_edits)
+    final = final_names(entry.names, entry_edits)
     if format == "web":
         font.flavor = "woff2"
         ext = ".woff2"
     else:
         font.flavor = None
         ext = ".otf" if entry.flavour == "cff" else ".ttf"
-    path = _unique_path(dest, _stem(entry), ext)
+    path = _unique_path(dest, _stem(entry, final.family, final.style), ext)
     font.save(path)
     return path
 
@@ -67,8 +74,7 @@ def _sanitise(text: str) -> str:
     return re.sub(r'[\s/\\:*?"<>|\x00-\x1f]+', "", text)
 
 
-def _stem(entry: Entry) -> str:
-    family, style = entry.names.family, entry.names.style
+def _stem(entry: Entry, family: str | None, style: str | None) -> str:
     if family:
         stem = _sanitise(f"{family}-{style}" if style else family)
         if stem:
