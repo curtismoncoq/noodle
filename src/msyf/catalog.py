@@ -32,6 +32,16 @@ class Block:
 
 
 @dataclass
+class Axis:
+    """A variable-font axis from the `fvar` table."""
+
+    tag: str
+    min: float
+    default: float
+    max: float
+
+
+@dataclass
 class Entry:
     id: str
     source_urls: list[str]
@@ -39,6 +49,7 @@ class Entry:
     names: Names = field(default_factory=Names)
     flavour: str | None = None  # "truetype" | "cff"
     blocks: list[Block] = field(default_factory=list)  # mapped code points only
+    axes: list[Axis] = field(default_factory=list)  # empty for static fonts
     error: str | None = None  # set when the bytes could not be parsed
 
     @property
@@ -89,6 +100,10 @@ def _parse(entry: Entry) -> None:
         typographic_subfamily=get(17),
     )
     entry.blocks = _blocks(font.getBestCmap() or {})
+    if "fvar" in font:
+        entry.axes = [
+            Axis(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes
+        ]
     if "glyf" in font:
         entry.flavour = "truetype"
     elif "CFF " in font or "CFF2" in font:
