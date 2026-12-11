@@ -1,5 +1,6 @@
 """Core save: write selected catalog entries to disk."""
 
+import mimetypes
 import re
 import warnings
 from collections.abc import Sequence
@@ -31,7 +32,8 @@ def save(
     merged into one file; if merging fails, each subset is written separately
     (with the group's edits) and an `MsyfWarning` is issued.
     Entries in `raw` (typically unparseable ones) are written as their original
-    captured bytes, named from the URL basename, regardless of `format`.
+    captured bytes, named from the URL basename (for a `data:` URL, the entry id
+    plus an extension for its media type), regardless of `format`.
     """
     if format not in FORMATS:
         raise ValueError(f"unsupported format: {format!r}")
@@ -59,9 +61,14 @@ def save(
             paths.append(_write(dest, part, font, format, entry_edits))
     for entry_id in raw:
         entry = catalog.get(entry_id)
-        basename = _url_basename(entry)
-        stem = _sanitise(basename.stem) or entry.id
-        path = _unique_path(dest, stem, _sanitise(basename.suffix))
+        url = entry.source_urls[0]
+        if url.startswith("data:"):  # the URL is the payload: name it from the entry
+            media_type = re.split("[;,]", url.removeprefix("data:"), maxsplit=1)[0]
+            path = _unique_path(dest, entry.id, mimetypes.guess_extension(media_type) or ".bin")
+        else:
+            basename = _url_basename(entry)
+            stem = _sanitise(basename.stem) or entry.id
+            path = _unique_path(dest, stem, _sanitise(basename.suffix))
         path.write_bytes(entry.data)
         paths.append(path)
     return paths

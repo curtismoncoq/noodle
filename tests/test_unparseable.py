@@ -47,3 +47,14 @@ def test_font_with_corrupt_table_is_kept_with_error_and_scan_continues(fixture_s
         assert broken.names.family is None
         assert broken.blocks == []
         assert broken.metadata.version is None
+
+
+def test_raw_save_of_data_url_capture_is_named_from_entry_id_and_media_type(fixture_site, tmp_path):
+    with scan(f"{fixture_site}/discovery.html") as catalog:
+        inline = next(e for e in catalog.entries if e.source_urls[0].startswith("data:"))
+        paths = save(catalog, selection=[], edits={}, format="desktop", dest=tmp_path, raw=[inline.id])
+        expected = tmp_path / f"{inline.id}.woff2"
+        data = inline.data
+
+    assert paths == [expected]
+    assert expected.read_bytes() == data
