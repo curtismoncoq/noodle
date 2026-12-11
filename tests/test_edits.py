@@ -134,3 +134,15 @@ def test_name_override_alone_sets_only_that_record(fixture_site, tmp_path):
     path = _save_one(fixture_site, tmp_path, {"postscript": "Custom-PS"})
 
     assert _names(path) == _names(original) | {6: "Custom-PS"}
+
+
+def test_os2_edits_are_skipped_for_a_font_without_os2(fixture_site, tmp_path):
+    with scan(f"{fixture_site}/no-os2.html") as catalog:
+        [entry] = catalog.entries
+        assert entry.error is None
+        edits = {entry.id: {"vendor_id": "EXF", "fs_type": "0", "designer": "Jane Designer"}}
+        [path] = save(catalog, selection=[entry.id], edits=edits, format="desktop", dest=tmp_path)
+
+    font = TTFont(path)
+    assert "OS/2" not in font
+    assert font["name"].getDebugName(9) == "Jane Designer"
