@@ -14,6 +14,9 @@
   .name { font-weight: 600; }
   .meta { color: #666; font-size: 12px; word-break: break-all; }
   .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
+  .axes { display: grid; grid-template-columns: auto 1fr 4em; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 12px; }
+  .axes code { color: #666; }
+  .axes output { text-align: right; font-variant-numeric: tabular-nums; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
   #status { margin-top: 16px; }
 </style>
@@ -52,8 +55,41 @@ function card(font) {
     sample.style.fontFamily = `"msyf-${font.id}", monospace`;
     sample.textContent = SAMPLE;
     el.append(sample);
+    if (font.axes.length) el.append(axisSliders(font.axes, sample));
   }
   return el;
+}
+
+// One slider per variable axis, driving font-variation-settings on `sample`.
+function axisSliders(axes, sample) {
+  const box = document.createElement("div");
+  box.className = "axes";
+  const values = Object.fromEntries(axes.map((a) => [a.tag, a.default]));
+  const apply = () => {
+    sample.style.fontVariationSettings =
+      axes.map((a) => `"${a.tag}" ${values[a.tag]}`).join(", ");
+  };
+  for (const a of axes) {
+    const label = document.createElement("code");
+    label.textContent = a.tag;
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = a.min;
+    input.max = a.max;
+    input.step = "any";
+    input.value = a.default;
+    input.setAttribute("aria-label", a.tag);
+    const out = document.createElement("output");
+    out.textContent = a.default;
+    input.addEventListener("input", () => {
+      values[a.tag] = Number(input.value);
+      out.textContent = Math.round(values[a.tag] * 10) / 10;
+      apply();
+    });
+    box.append(label, input, out);
+  }
+  apply();
+  return box;
 }
 
 async function load() {

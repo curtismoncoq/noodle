@@ -23,12 +23,23 @@ class Names:
 
 
 @dataclass
+class Axis:
+    """A variable-font axis from the `fvar` table."""
+
+    tag: str
+    min: float
+    default: float
+    max: float
+
+
+@dataclass
 class Entry:
     id: str
     source_urls: list[str]
     path: Path  # captured bytes, in the catalog's temp dir
     names: Names = field(default_factory=Names)
     flavour: str | None = None  # "truetype" | "cff"
+    axes: list[Axis] = field(default_factory=list)  # empty for static fonts
     error: str | None = None  # set when the bytes could not be parsed
 
     @property
@@ -78,6 +89,10 @@ def _parse(entry: Entry) -> None:
         typographic_family=get(16),
         typographic_subfamily=get(17),
     )
+    if "fvar" in font:
+        entry.axes = [
+            Axis(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in font["fvar"].axes
+        ]
     if "glyf" in font:
         entry.flavour = "truetype"
     elif "CFF " in font or "CFF2" in font:
