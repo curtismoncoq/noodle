@@ -1,6 +1,7 @@
 """Preview server: a thin HTTP adapter over the core catalog and `save`.
 
-Routes: GET / (the page), GET /api/fonts, GET /fonts/<id>, POST /api/save.
+Routes: GET / (the page), GET /static/fonts/<file> (the page's own fonts),
+GET /api/fonts, GET /fonts/<id>, POST /api/save, POST /api/cancel.
 """
 
 import dataclasses
@@ -15,6 +16,7 @@ from .catalog import Catalog, Entry
 from .errors import MsyfWarning
 from .save import save
 
+PAGE_FONTS = ("NoodleSansFlex-Regular.ttf", "NoodleSymbols-Regular.ttf")
 FONT_MIME = {b"wOF2": "font/woff2", b"wOFF": "font/woff", b"OTTO": "font/otf"}
 
 
@@ -70,6 +72,12 @@ class PreviewServer:
                 if self.path == "/":
                     page = resources.files("msyf").joinpath("static/index.html").read_bytes()
                     self._send(200, page, "text/html; charset=utf-8")
+                elif self.path.startswith("/static/fonts/"):
+                    name = self.path.removeprefix("/static/fonts/")
+                    if name not in PAGE_FONTS:
+                        return self._json({"error": "not found"}, 404)
+                    data = resources.files("msyf").joinpath("static/fonts", name).read_bytes()
+                    self._send(200, data, "font/ttf")
                 elif self.path == "/api/fonts":
                     self._json(
                         {
