@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>msyf</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 24px 16px; color: #111; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  .dest { color: #666; font-size: 13px; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+  .card.error { color: #888; background: #f6f6f6; }
+  .raw { display: inline-flex; gap: 6px; margin-top: 8px; font-size: 13px; color: #111; }
+  .card.off { opacity: 0.5; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .name { font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eee; color: #444; }
+  .meta { color: #666; font-size: 12px; word-break: break-all; }
+  .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
+  .blocks { margin-top: 8px; }
+  .blocks summary { cursor: pointer; font-size: 13px; color: #444; }
+  .glyphs { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; margin: 4px 0 8px; }
+  .glyphs span { font-size: 22px; text-align: center; border: 1px solid #eee; border-radius: 4px; padding: 4px 0; }
+  .axes { display: grid; grid-template-columns: auto 1fr 4em; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 12px; }
+  .axes code { color: #666; }
+  .axes output { text-align: right; font-variant-numeric: tabular-nums; }
+  .fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .fields label { color: #666; }
+  .fields input, .fields textarea { font: inherit; padding: 3px 6px; min-width: 0; }
+  .license { border: 1px solid #eee; border-radius: 6px; margin: 8px 0 0; padding: 4px 8px 8px; font-size: 13px; }
+  .license legend { color: #666; font-size: 12px; }
+  .more > summary { cursor: pointer; color: #444; }
+  .toggle-all { font-size: 12px; padding: 2px 8px; margin-bottom: 4px; }
+  .embed { display: block; margin-top: 6px; color: #444; }
+  .derived { color: #666; font-size: 12px; margin-top: 4px; }
+  .fields select { font: inherit; padding: 3px 6px; justify-self: start; }
+  .pane { margin-top: 4px; }
+  .chooser { display: flex; align-items: center; gap: 12px; }
+  .style-slider { flex: 1; max-width: 240px; }
+  .show-more > summary { cursor: pointer; font-weight: 600; color: #333; }
+  .show-more > :not(summary) { margin-left: 12px; }
+  details { margin-top: 8px; font-size: 13px; }
+  button { font: inherit; padding: 8px 16px; cursor: pointer; }
+  .actions { display: flex; align-items: center; gap: 12px; }
+  .format { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; }
+  .format label { padding: 6px 12px; cursor: pointer; }
+  .format input { position: absolute; opacity: 0; }
+  .format label:has(input:checked) { background: #111; color: #fff; }
+  #status { margin-top: 16px; }
+  .warning { color: #a15c00; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>msyf</h1>
+    <div class="dest" id="dest"></div>
+  </div>
+  <div class="actions">
+    <div class="format" role="radiogroup" aria-label="Format">
+      <label title="Native .ttf / .otf"><input type="radio" name="format" value="desktop" checked>Desktop</label>
+      <label title="WOFF2"><input type="radio" name="format" value="web">Web</label>
+    </div>
+    <button id="cancel">Cancel</button>
+    <button id="save">Save</button>
+  </div>
+</header>
+<main id="fonts"></main>
+<div id="status"></div>
+<script>
+const SAMPLE = "The quick brown fox jumps over the lazy dog 0123456789";
+const $ = (id) => document.getElementById(id);
+let state = null;
+const selected = new Set();  // ids of fonts to keep; every font starts on
+const edits = {};  // id -> () => {field: value} of changed fields
+
+// Editable fields. Name fields drive derived names; others map 1:1 to `save` edits.
+const NAME_OVERRIDES = [
+  ["full", "Full name"],
+  ["postscript", "PostScript name"],
+  ["typographic_family", "Typographic family"],
+  ["typographic_subfamily", "Typographic subfamily"],
+];
+const META_FIELDS = [
+  ["version", "Version"],
+  ["designer", "Designer"],
+  ["vendor", "Vendor"],
+  ["vendor_id", "Vendor ID", { maxLength: 4 }],
+  ["copyright", "Copyright", { multiline: true }],
+];
+const LICENSE_FIELDS = [
+  ["license", "License", { multiline: true }],
+  ["license_url", "License URL"],
+];
+
+function derive(family, style) {
+  return {
+    full: `${family} ${style}`,
+    postscript: `${family}-${style}`.replaceAll(" ", ""),
+    typographic_family: family,
+    typographic_subfamily: style,
+  };
+}
+
+function fieldGrid(rows) {
+  const grid = document.createElement("div");
+  grid.className = "fields";
+  const inputs = {};
+  for (const [key, label, opts = {}] of rows) {
+    const lab = document.createElement("label");
+    lab.textContent = label;
+    const input = document.createElement(opts.multiline ? "textarea" : "input");
+    if (opts.multiline) input.rows = 2;
+    if (opts.maxLength) input.maxLength = opts.maxLength;
+    lab.htmlFor = input.id = `f-${Math.random().toString(36).slice(2)}`;
+    grid.append(lab, input);
+    inputs[key] = input;
+  }
+  return [grid, inputs];
+}
+
+const raw = new Set();  // ids of unparseable fonts to save as their original bytes
+
+const familyOf = (font) => font.names.typographic_family || font.names.family || "";
+const styleOf = (font) => font.names.typographic_subfamily || font.names.style || "Regular";
+
+// Group parseable fonts by family (in first-seen order); unparseable ones stay alone.
+function groupFonts(fonts) {
+  const groups = new Map();
+  for (const font of fonts) {
+    const key = font.error || !familyOf(font) ? `id:${font.id}` : `family:${familyOf(font)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(font);
+  }
+  return [...groups.values()];
+}
+
+function errorCard(font) {
+  const el = document.createElement("div");
+  el.className = "card error";
+  const name = document.createElement("div");
+  name.className = "name";
+  name.textContent = font.id;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = font.source_urls.join(" ");
+  const error = document.createElement("div");
+  error.className = "meta";
+  error.textContent = font.error;
+  const rawLabel = document.createElement("label");
+  rawLabel.className = "raw";
+  const rawBox = document.createElement("input");
+  rawBox.type = "checkbox";
+  rawBox.addEventListener("change", () => {
+    rawBox.checked ? raw.add(font.id) : raw.delete(font.id);
+  });
+  rawLabel.append(rawBox, " Save raw file as-is");
+  el.append(name, meta, error, rawLabel);
+  return el;
+}
+
+// One card per family: shared family name, metadata and license; a dropdown
+// switches between the styles' own sample, glyphs and style fields.
+function familyCard(fonts) {
+  if (fonts.length === 1 && fonts[0].error) return errorCard(fonts[0]);
+  fonts = [...fonts].sort((a, b) =>
+    (a.weight ?? 400) - (b.weight ?? 400) || Number(a.italic) - Number(b.italic));
+  const first = fonts[0];
+  const family0 = familyOf(first);
+  const el = document.createElement("div");
+  el.className = "card";
+
+  const head = document.createElement("label");
+  head.className = "head";
+  const keep = document.createElement("input");
+  keep.type = "checkbox";
+  keep.checked = true;
+  for (const f of fonts) selected.add(f.id);
+  keep.addEventListener("change", () => {
+    for (const f of fonts) keep.checked ? selected.add(f.id) : selected.delete(f.id);
+    el.classList.toggle("off", !keep.checked);
+  });
+  const title = document.createElement("span");
+  title.className = "name";
+  const count = document.createElement("span");
+  count.className = "badge";
+  count.textContent = fonts.length === 1 ? "1 style" : `${fonts.length} styles`;
+  head.append(keep, title, count);
+  if (fonts.some((f) => f.icon)) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Icon font";
+    head.append(badge);
+  }
+
+  // Shared: family name.
+  const [familyGrid, fam] = fieldGrid([["family", "Family"]]);
+  fam.family.value = family0;
+  const chooser = document.createElement("select");
+  chooser.setAttribute("aria-label", "Style");
+  const chooserLabel = document.createElement("label");
+  chooserLabel.textContent = "Showing";
+  chooserLabel.htmlFor = chooser.id = `f-${Math.random().toString(36).slice(2)}`;
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.className = "style-slider";
+  slider.min = 0;
+  slider.max = fonts.length - 1;
+  slider.step = 1;
+  slider.value = 0;
+  slider.setAttribute("aria-label", "Style");
+  slider.hidden = fonts.length === 1;
+  const chooserRow = document.createElement("div");
+  chooserRow.className = "chooser";
+  chooserRow.append(chooser, slider);
+  familyGrid.append(chooserLabel, chooserRow);
+
+  // Per style: a pane with its own sample, style name, derived names and glyphs.
+  const panes = fonts.map((font) => {
+    const pane = document.createElement("div");
+    pane.className = "pane";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = font.source_urls.join(" ");
+    const face = new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`);
+    face.load().then((f) => document.fonts.add(f)).catch(() => {});
+    const sample = document.createElement("div");
+    sample.className = "sample";
+    sample.style.fontFamily = `"msyf-${font.id}", monospace`;
+    sample.textContent = SAMPLE;
+    const style0 = styleOf(font);
+    const [styleGrid, st] = fieldGrid([["style", "Style"]]);
+    st.style.value = style0;
+    const derived = document.createElement("div");
+    derived.className = "derived";
+    const advanced = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Advanced names";
+    advanced.dataset.key = "advanced";
+    const [overrideGrid, overrides] = fieldGrid(NAME_OVERRIDES);
+    advanced.append(summary, overrideGrid);
+    pane.append(meta, sample);
+    if (font.axes.length) pane.append(axisSliders(font.axes, sample));
+    pane.append(styleGrid, derived);
+    const extra = document.createElement("div");  // lives under "Show more"
+    extra.append(advanced, glyphTable(font));
+    const option = document.createElement("option");
+    chooser.append(option);
+
+    const update = () => {
+      // Blank falls back to the original, as `final_names` does when saving.
+      const family = fam.family.value || family0;
+      const style = st.style.value || style0;
+      const derivedNames = derive(family, style);
+      // Saving re-derives names only after a Family/Style edit; until then the
+      // font keeps its own records, so preview those.
+      const renamed = family !== family0 || style !== style0;
+      const d = renamed ? derivedNames : Object.fromEntries(
+        Object.entries(derivedNames).map(([k, v]) => [k, font.names[k] || v]),
+      );
+      for (const [key] of NAME_OVERRIDES) overrides[key].placeholder = d[key];
+      const full = overrides.full.value || d.full;
+      const ps = overrides.postscript.value || d.postscript;
+      derived.textContent = `Full: ${full} · PostScript: ${ps}`;
+      option.textContent = style;
+    };
+    for (const input of [st.style, ...Object.values(overrides)]) input.addEventListener("input", update);
+    fam.family.addEventListener("input", update);
+    update();
+    const own = () => {
+      const out = {};
+      if (fam.family.value !== family0) out.family = fam.family.value;
+      if (st.style.value !== style0) out.style = st.style.value;
+      for (const [key] of NAME_OVERRIDES) if (overrides[key].value) out[key] = overrides[key].value;
+      return out;
+    };
+    return { font, pane, extra, own };
+  });
+  const showTitle = () => { title.textContent = fam.family.value || family0; };
+  fam.family.addEventListener("input", showTitle);
+  showTitle();
+  let current = 0;
+  const show = () => {
+    const next = chooser.selectedIndex;
+    if (next !== current) {
+      // Carry open dropdowns (Advanced names, glyph blocks) over to the new style.
+      const keyed = (extra) => [...extra.querySelectorAll("details[data-key]")];
+      const open = new Set(keyed(panes[current].extra).filter((d) => d.open).map((d) => d.dataset.key));
+      for (const d of keyed(panes[next].extra)) d.open = open.has(d.dataset.key);
+      const toggle = panes[next].extra.querySelector(".toggle-all");
+      if (toggle) {
+        const blocks = [...panes[next].extra.querySelectorAll(".blocks > details")];
+        toggle.textContent = blocks.every((d) => d.open) ? "Collapse all glyphs" : "Expand all glyphs";
+      }
+      current = next;
+    }
+    panes.forEach((p, i) => { p.pane.hidden = p.extra.hidden = i !== next; });
+  };
+  chooser.addEventListener("change", () => { slider.value = chooser.selectedIndex; show(); });
+  slider.addEventListener("input", () => { chooser.selectedIndex = Number(slider.value); show(); });
+  show();
+  if (fonts.length === 1) chooser.disabled = true;
+
+  // Shared: metadata and license, prefilled from the first style. Only fields
+  // the user changes are applied, to every style, so differing values survive.
+  const [metaGrid, meta] = fieldGrid(META_FIELDS);
+  for (const [key] of META_FIELDS) meta[key].value = first.metadata[key] ?? "";
+  const license = document.createElement("fieldset");
+  license.className = "license";
+  const legend = document.createElement("legend");
+  legend.textContent = "License";
+  const [licenseGrid, lic] = fieldGrid(LICENSE_FIELDS);
+  for (const [key] of LICENSE_FIELDS) lic[key].value = first.metadata[key] ?? "";
+  const embed = document.createElement("label");
+  embed.className = "embed";
+  const installable = document.createElement("input");
+  installable.type = "checkbox";
+  const fsTypes = fonts.map((f) => f.metadata.fs_type);
+  installable.checked = fsTypes.every((t) => t === 0);
+  installable.disabled = fsTypes.every((t) => t == null || t === 0);
+  const labels = [...new Set(fonts.map((f) => f.metadata.fs_type_label ?? "unknown"))];
+  embed.append(installable, ` Installable (embedding: ${labels.length === 1 ? labels[0] : "mixed"})`);
+  license.append(legend, licenseGrid, embed);
+  const more = document.createElement("details");
+  more.className = "more";
+  const moreSummary = document.createElement("summary");
+  moreSummary.textContent = fonts.length === 1 ? "Metadata & license" : "Metadata & license (all styles)";
+  more.append(moreSummary, metaGrid, license);
+
+  const shared = {};
+  for (const [key] of [...META_FIELDS, ...LICENSE_FIELDS]) {
+    const input = meta[key] ?? lic[key];
+    shared[key] = { input, initial: input.value };
+  }
+  for (const { font, own } of panes) {
+    edits[font.id] = () => {
+      const out = own();
+      for (const [key, { input, initial }] of Object.entries(shared)) {
+        if (input.value !== initial) out[key] = input.value;
+      }
+      if (installable.checked && font.metadata.fs_type !== 0) out.fs_type = "0";
+      return out;
+    };
+  }
+
+  const showMore = document.createElement("details");
+  showMore.className = "show-more";
+  const showMoreSummary = document.createElement("summary");
+  showMoreSummary.textContent = "Show more";
+  showMore.append(showMoreSummary, ...panes.map((p) => p.extra), more);
+  el.append(head, familyGrid, ...panes.map((p) => p.pane), showMore);
+  return el;
+}
+
+// One collapsible glyph table per Unicode block; glyphs render on first open.
+function glyphTable(font) {
+  const wrap = document.createElement("div");
+  wrap.className = "blocks";
+  if (font.blocks.length > 1) {
+    const toggle = document.createElement("button");
+    toggle.className = "toggle-all";
+    toggle.textContent = "Expand all glyphs";
+    toggle.addEventListener("click", () => {
+      const all = [...wrap.querySelectorAll(":scope > details")];
+      const open = !all.every((d) => d.open);
+      for (const d of all) d.open = open;  // the toggle event renders glyphs lazily
+      toggle.textContent = open ? "Collapse all glyphs" : "Expand all glyphs";
+    });
+    wrap.append(toggle);
+  }
+  for (const block of font.blocks) {
+    const details = document.createElement("details");
+    details.dataset.key = "block:" + block.name;  // matched across a family's styles
+    const summary = document.createElement("summary");
+    summary.textContent = `${block.name} (${block.code_points.length})`;
+    details.append(summary);
+    details.addEventListener("toggle", () => {
+      if (!details.open || details.querySelector(".glyphs")) return;
+      const grid = document.createElement("div");
+      grid.className = "glyphs";
+      grid.style.fontFamily = `"msyf-${font.id}", monospace`;
+      for (const cp of block.code_points) {
+        const cell = document.createElement("span");
+        cell.textContent = String.fromCodePoint(cp);
+        cell.title = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+        grid.append(cell);
+      }
+      details.append(grid);
+    });
+    wrap.append(details);
+  }
+  return wrap;
+}
+
+// One slider per variable axis, driving font-variation-settings on `sample`.
+function axisSliders(axes, sample) {
+  const box = document.createElement("div");
+  box.className = "axes";
+  const values = Object.fromEntries(axes.map((a) => [a.tag, a.default]));
+  const apply = () => {
+    sample.style.fontVariationSettings =
+      axes.map((a) => `"${a.tag}" ${values[a.tag]}`).join(", ");
+  };
+  for (const a of axes) {
+    const label = document.createElement("code");
+    label.textContent = a.tag;
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = a.min;
+    input.max = a.max;
+    input.step = "any";
+    input.value = a.default;
+    input.setAttribute("aria-label", a.tag);
+    const out = document.createElement("output");
+    out.textContent = a.default;
+    input.addEventListener("input", () => {
+      values[a.tag] = Number(input.value);
+      out.textContent = Math.round(values[a.tag] * 10) / 10;
+      apply();
+    });
+    box.append(label, input, out);
+  }
+  apply();
+  return box;
+}
+
+async function load() {
+  state = await (await fetch("/api/fonts")).json();
+  $("dest").textContent = "Saving to " + state.dest;
+  const initial = document.querySelector(`input[name=format][value="${state.format}"]`);
+  if (initial) initial.checked = true;
+  $("fonts").replaceChildren(...groupFonts(state.fonts).map(familyCard));
+}
+
+$("cancel").addEventListener("click", async () => {
+  $("save").disabled = $("cancel").disabled = true;
+  await fetch("/api/cancel", { method: "POST" });
+  $("status").textContent = "Cancelled; nothing saved. You can close this tab.";
+});
+
+$("save").addEventListener("click", async () => {
+  $("save").disabled = $("cancel").disabled = true;
+  $("status").textContent = "Saving…";
+  const selection = [...selected];
+  const format = document.querySelector("input[name=format]:checked").value;
+  const edited = {};
+  for (const id of selection) {
+    const changed = edits[id]();
+    if (Object.keys(changed).length) edited[id] = changed;
+  }
+  const res = await fetch("/api/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ selection, edits: edited, format, raw: [...raw] }),
+  });
+  const body = await res.json();
+  if (!res.ok) {
+    $("status").textContent = "Save failed: " + body.error;
+    $("save").disabled = $("cancel").disabled = false;
+    return;
+  }
+  $("status").textContent = "Saved — you can close this tab";
+  const list = document.createElement("ul");
+  for (const p of body.paths) {
+    const li = document.createElement("li");
+    li.textContent = p;
+    list.append(li);
+  }
+  $("status").append(list);
+  for (const w of body.warnings || []) {
+    const warning = document.createElement("p");
+    warning.className = "warning";
+    warning.textContent = "Warning: " + w;
+    $("status").append(warning);
+  }
+});
+
+load();
+</script>
+</body>
+</html>

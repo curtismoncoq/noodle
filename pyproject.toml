@@ -1,0 +1,30 @@
+[project]
+name = "msyf"
+version = "0.1.0"
+description = "Grab, preview, edit and save a website's fonts"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright>=1.48",
+    "fonttools[woff]>=4.55",
+]
+
+[project.scripts]
+msyf = "msyf.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["mypy>=1.13", "pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["fontTools.*"]
+ignore_missing_imports = true

@@ -1,0 +1,71 @@
+# msyf
+
+Grab, preview and save the fonts a website loads.
+
+```sh
+msyf <url> [--out DIR] [--headed]
+```
+
+msyf opens the page in headless Google Chrome, waits for the network to go
+idle, scrolls to the bottom and waits again, then captures every font it
+loaded (including JS-injected and `data:` URI fonts) and opens a local preview
+page. `--headed` shows the browser and waits for Enter, so you can get past
+cookie walls or logins first. Pick **Desktop** (native `.ttf`/`.otf`) or
+**Web** (WOFF2) and click **Save** to write the fonts into `--out` (default:
+config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. **Cancel**
+(or Ctrl-C) quits without saving. Fonts whose internal names are junk get
+names from their `@font-face` rule and URL.
+
+## Config
+
+`~/.config/msyf/config.toml` is optional:
+
+```toml
+out_dir = "~/Fonts"   # used when --out isn't given (default ~/Downloads)
+format = "web"        # "desktop" (default) or "web": where the Save toggle starts
+```
+
+## Install
+
+Requires [uv](https://docs.astral.sh/uv/) and Google Chrome.
+
+```sh
+uv tool install -e .     # puts `msyf` on your PATH; local edits apply immediately
+```
+
+Without Chrome, run `uv run playwright install chromium`; msyf falls back to it.
+
+## Develop
+
+```sh
+uv sync                  # create .venv with dev dependencies
+uv run pytest            # tests (they drive headless Chrome)
+uv run mypy              # type check
+uv run msyf <url>        # run from the checkout
+```
+
+### Layout
+
+`scan(url, headed=False) -> Catalog` and
+`save(catalog, selection, edits, format, dest) -> list[Path]` (exported from
+`msyf`) are the core API and the only tested interface. Everything else is a
+thin adapter.
+
+| Module | Role |
+| --- | --- |
+| `src/msyf/capture.py` | Drive Chrome with Playwright; collect font responses and the `@font-face` rules that declared them |
+| `src/msyf/catalog.py` | `Catalog` / `Entry` / `Names`; parse captured bytes with fontTools; group unicode-range subsets |
+| `src/msyf/scan.py` | `scan()`: capture, then build the catalog |
+| `src/msyf/save.py` | `save()`: merge subset groups, convert, name and write files |
+| `src/msyf/edits.py` | Apply `save` edits: derived names (IDs 1/2/4/6/16/17), metadata and license fields, embedding flag (`fs_type`) |
+| `src/msyf/config.py` | Resolve destination and default format |
+| `src/msyf/server.py` | Preview HTTP server (`/`, `/api/fonts`, `/fonts/<id>`, `/api/save`) |
+| `src/msyf/static/index.html` | Preview page (vanilla HTML/JS, no build step) |
+| `src/msyf/cli.py` | `msyf` console entry point |
+
+### Tests
+
+Tests live in `tests/` and use the session-scoped `fixture_site` fixture
+(`tests/conftest.py`). It serves `tests/fixtures/site/` from a temp directory,
+with `tests/fixtures/fonts/` mounted at `/fonts/`, and yields the base URL.
+Fixture fonts must be open-licensed and checked in with their license file.

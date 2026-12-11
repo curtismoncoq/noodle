@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>msyf discovery fixture</title>
+<link rel="stylesheet" href="/discovery.css">
+</head>
+<body>
+<p class="inline">fonts inlined as data uris</p>
+<div style="height: 5000px"></div>
+<p id="lazy">LAZY</p>
+<script>
+  // A font injected by JS once the page has loaded.
+  const style = document.createElement("style");
+  style.textContent = `@font-face {
+    font-family: "Fixture Injected";
+    src: url("/fonts/Inter-Injected.woff2") format("woff2");
+  }`;
+  document.head.append(style);
+  const p = document.createElement("p");
+  p.style.fontFamily = '"Fixture Injected"';
+  p.textContent = "0123456789";
+  document.body.prepend(p);
+
+  // A font loaded only once the bottom of the page scrolls into view, a moment later.
+  new IntersectionObserver((seen, observer) => {
+    if (!seen[0].isIntersecting) return;
+    observer.disconnect();
+    setTimeout(() => {
+      const face = new FontFace("Fixture Lazy", 'url("/fonts/Inter-Lazy.woff2")');
+      document.fonts.add(face);
+      face.load();
+      document.getElementById("lazy").style.fontFamily = '"Fixture Lazy"';
+    }, 300);
+  }).observe(document.getElementById("lazy"));
+</script>
+</body>
+</html>

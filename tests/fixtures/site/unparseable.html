@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>msyf fixture: unparseable font</title>
+<style>
+  /* A corrupt file with a WOFF2 signature: the browser downloads it, fontTools can't parse it. */
+  @font-face { font-family: "Broken"; src: url("/fonts/Corrupt.woff2") format("woff2"); }
+  @font-face { font-family: "Fixture Sans"; src: url("/fonts/Inter-Regular.woff2") format("woff2"); }
+  .broken { font-family: "Broken", sans-serif; }
+  .ok { font-family: "Fixture Sans", sans-serif; }
+</style>
+</head>
+<body>
+<p class="broken">Broken</p>
+<p class="ok">Fine</p>
+</body>
+</html>

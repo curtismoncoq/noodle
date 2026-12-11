@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100">
+  <style>
+    @font-face { font-family: "Fixture Sans"; src: url("/fonts/Inter-Regular.woff2") format("woff2"); }
+    text { font-family: "Fixture Sans", sans-serif; }
+  </style>
+  <text x="10" y="50">A page with no body</text>
+</svg>
