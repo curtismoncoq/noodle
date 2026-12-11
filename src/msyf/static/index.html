@@ -11,7 +11,10 @@
   .dest { color: #666; font-size: 13px; }
   .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
   .card.error { opacity: 0.5; }
+  .card.off { opacity: 0.5; }
+  .head { display: flex; align-items: center; gap: 8px; }
   .name { font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eee; color: #444; }
   .meta { color: #666; font-size: 12px; word-break: break-all; }
   .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
   .blocks { margin-top: 8px; }
@@ -50,18 +53,39 @@
 const SAMPLE = "The quick brown fox jumps over the lazy dog 0123456789";
 const $ = (id) => document.getElementById(id);
 let state = null;
+const selected = new Set();  // ids of fonts to keep; every font starts on
 
 function card(font) {
   const el = document.createElement("div");
   el.className = "card" + (font.error ? " error" : "");
-  const name = document.createElement("div");
+  const head = document.createElement("label");
+  head.className = "head";
+  const name = document.createElement("span");
   name.className = "name";
   name.textContent = font.names.full ||
     [font.names.family, font.names.style].filter(Boolean).join(" ") || font.id;
+  if (!font.error) {
+    const keep = document.createElement("input");
+    keep.type = "checkbox";
+    keep.checked = true;
+    selected.add(font.id);
+    keep.addEventListener("change", () => {
+      keep.checked ? selected.add(font.id) : selected.delete(font.id);
+      el.classList.toggle("off", !keep.checked);
+    });
+    head.append(keep);
+  }
+  head.append(name);
+  if (font.icon) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Icon font";
+    head.append(badge);
+  }
   const meta = document.createElement("div");
   meta.className = "meta";
   meta.textContent = font.error || font.source_urls.join(" ");
-  el.append(name, meta);
+  el.append(head, meta);
   if (!font.error) {
     const face = new FontFace("msyf-" + font.id, `url(/fonts/${font.id})`);
     face.load().then((f) => document.fonts.add(f)).catch(() => {});
@@ -146,7 +170,7 @@ async function load() {
 $("save").addEventListener("click", async () => {
   $("save").disabled = true;
   $("status").textContent = "Saving…";
-  const selection = state.fonts.filter((f) => !f.error).map((f) => f.id);
+  const selection = [...selected];
   const format = document.querySelector("input[name=format]:checked").value;
   const res = await fetch("/api/save", {
     method: "POST",

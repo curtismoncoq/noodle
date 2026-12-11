@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>msyf fixture: duplicates and icon font</title>
+<style>
+  /* The same Inter face as WOFF and WOFF2 (the WOFF is declared first), and the
+     WOFF2 again under a second URL (identical content). */
+  @font-face { font-family: "Dup WOFF"; src: url("/fonts/Inter-Regular.woff") format("woff"); }
+  @font-face { font-family: "Dup WOFF2"; src: url("/fonts/Inter-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Dup Copy"; src: url("/fonts/Inter-Regular.woff2?copy") format("woff2"); }
+  /* Icon-like font: mostly Private Use Area code points. */
+  @font-face { font-family: "Icons"; src: url("/fonts/MaterialIcons-Subset.woff2") format("woff2"); }
+  .woff { font-family: "Dup WOFF"; }
+  .woff2 { font-family: "Dup WOFF2"; }
+  .copy { font-family: "Dup Copy"; }
+  .icons { font-family: "Icons"; }
+</style>
+</head>
+<body>
+<p class="woff">WOFF</p>
+<p class="woff2">WOFF2</p>
+<p class="copy">Copy</p>
+<p class="icons">&#xe000;&#xe001;</p>
+</body>
+</html>
