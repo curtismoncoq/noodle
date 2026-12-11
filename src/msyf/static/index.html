@@ -30,6 +30,8 @@
   .fields input, .fields textarea { font: inherit; padding: 3px 6px; min-width: 0; }
   .license { border: 1px solid #eee; border-radius: 6px; margin: 8px 0 0; padding: 4px 8px 8px; font-size: 13px; }
   .license legend { color: #666; font-size: 12px; }
+  .more > summary { cursor: pointer; color: #444; }
+  .toggle-all { font-size: 12px; padding: 2px 8px; margin-bottom: 4px; }
   .embed { display: block; margin-top: 6px; color: #444; }
   .derived { color: #666; font-size: 12px; margin-top: 4px; }
   details { margin-top: 8px; font-size: 13px; }
@@ -54,6 +56,7 @@
       <label title="Native .ttf / .otf"><input type="radio" name="format" value="desktop" checked>Desktop</label>
       <label title="WOFF2"><input type="radio" name="format" value="web">Web</label>
     </div>
+    <button id="cancel">Cancel</button>
     <button id="save">Save</button>
   </div>
 </header>
@@ -178,7 +181,12 @@ function editor(font, title) {
     if (installable.checked && font.metadata.fs_type !== 0) out.fs_type = "0";
     return out;
   };
-  wrap.append(nameGrid, derived, advanced, metaGrid, license);
+  const more = document.createElement("details");
+  more.className = "more";
+  const moreSummary = document.createElement("summary");
+  moreSummary.textContent = "Metadata & license";
+  more.append(moreSummary, advanced, metaGrid, license);
+  wrap.append(nameGrid, derived, more);
   return wrap;
 }
 const raw = new Set();  // ids of unparseable fonts to save as their original bytes
@@ -246,6 +254,18 @@ function card(font) {
 function glyphTable(font) {
   const wrap = document.createElement("div");
   wrap.className = "blocks";
+  if (font.blocks.length > 1) {
+    const toggle = document.createElement("button");
+    toggle.className = "toggle-all";
+    toggle.textContent = "Expand all glyphs";
+    toggle.addEventListener("click", () => {
+      const all = [...wrap.querySelectorAll(":scope > details")];
+      const open = !all.every((d) => d.open);
+      for (const d of all) d.open = open;  // the toggle event renders glyphs lazily
+      toggle.textContent = open ? "Collapse all glyphs" : "Expand all glyphs";
+    });
+    wrap.append(toggle);
+  }
   for (const block of font.blocks) {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
@@ -309,8 +329,14 @@ async function load() {
   $("fonts").replaceChildren(...state.fonts.map(card));
 }
 
+$("cancel").addEventListener("click", async () => {
+  $("save").disabled = $("cancel").disabled = true;
+  await fetch("/api/cancel", { method: "POST" });
+  $("status").textContent = "Cancelled; nothing saved. You can close this tab.";
+});
+
 $("save").addEventListener("click", async () => {
-  $("save").disabled = true;
+  $("save").disabled = $("cancel").disabled = true;
   $("status").textContent = "Saving…";
   const selection = [...selected];
   const format = document.querySelector("input[name=format]:checked").value;
@@ -327,7 +353,7 @@ $("save").addEventListener("click", async () => {
   const body = await res.json();
   if (!res.ok) {
     $("status").textContent = "Save failed: " + body.error;
-    $("save").disabled = false;
+    $("save").disabled = $("cancel").disabled = false;
     return;
   }
   $("status").textContent = "Saved — you can close this tab";

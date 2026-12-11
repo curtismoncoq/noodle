@@ -16,3 +16,4 @@
 | `Inter-BadCmap.woff2` | `Inter-Regular.woff2` above, with every `cmap` encoding record's subtable offset set to 0xFFFFFF by fontTools (the table directory and `name` still read fine; decompiling `cmap` fails); used by `site/bad-cmap.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
 | `Inter-NoOS2.woff2` | `Inter-Regular.woff2` above, with the `OS/2` table deleted by fontTools; used by `site/no-os2.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
 | `Inter-VendorNul.woff2` | `Inter-Regular.woff2` above, with OS/2 `achVendID` set to `AB\0\0` by fontTools; used by `site/vendor-nul.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |
+| `Fixture-Sans-Light-Italic.woff2` | `Inter-Regular.woff2` above, with name IDs 1/2/4/6 set to `.\x7f`/`\x7f` and 3/16/17 removed (mimics obfuscated foundry webfonts); used by `site/obfuscated-names.html` | SIL OFL 1.1, `Inter-LICENSE.txt` |

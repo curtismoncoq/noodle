@@ -40,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
             server.saved.wait()
         finally:
             server.stop()
+        if server.cancelled:
+            print("Cancelled; nothing saved.", file=sys.stderr)
+            return 130
         for warning in server.saved_warnings:
             print(f"msyf: warning: {warning}", file=sys.stderr)
         for path in server.saved_paths:

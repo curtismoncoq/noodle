@@ -2,11 +2,13 @@
 
 import hashlib
 import io
+import re
 import shutil
 import tempfile
 from collections.abc import Collection, Iterable
 from dataclasses import astuple, dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fontTools import unicodedata
 from fontTools.merge import Merger
@@ -67,6 +69,9 @@ class Entry:
     blocks: list[Block] = field(default_factory=list)  # mapped code points only
     axes: list[Axis] = field(default_factory=list)  # empty for static fonts
     icon: bool = False  # most mapped code points are in a Private Use Area
+    # True when the font's own names were junk and `names` came from its
+    # @font-face rule and URL; `save` then writes them into the font.
+    names_deduced: bool = False
     error: str | None = None  # set when the bytes could not be parsed
     # Unicode-range subsets of one face, grouped into this entry and merged on
     # demand. Empty for an ordinary entry.
@@ -241,7 +246,66 @@ def build_catalog(url: str, captures: list[Capture]) -> Catalog:
         _parse(entry)
         entries.append(entry)
         faces[entry_id] = best.face
-    return Catalog(url=url, entries=_group_subsets(entries, faces, tempdir), tempdir=tempdir)
+    entries = _group_subsets(entries, faces, tempdir)
+    for entry in entries:
+        _deduce_names(entry, faces.get(entry.subsets[0].id if entry.subsets else entry.id))
+    return Catalog(url=url, entries=entries, tempdir=tempdir)
+
+
+_WEIGHT_STYLES = {
+    100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium",
+    600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black",
+}
+_STYLE_WORDS = {w.lower() for w in _WEIGHT_STYLES.values()} | {
+    "italic", "oblique", "hairline", "book", "heavy", "ultralight", "demibold", "ultrabold",
+}
+
+
+def _usable(name: str | None) -> bool:
+    return bool(name) and any(ch.isalnum() for ch in name)  # type: ignore[union-attr]
+
+
+def _deduce_names(entry: Entry, face: FontFace | None) -> None:
+    """Replace junk internal names (e.g. ".\x7f") with ones from the @font-face
+    rule and the URL filename, e.g. 'Px Grotesk' + Px-Grotesk-Thin-Italic.woff2
+    -> 'Px Grotesk' / 'Thin Italic'."""
+    if entry.error or _usable(entry.names.typographic_family or entry.names.family):
+        return
+    url = entry.source_urls[0]
+    stem = "" if url.startswith("data:") else Path(urlparse(url).path).stem
+    tokens = [t for t in re.split(r"[-_\s]+", stem) if t and not re.fullmatch(r"[0-9a-f]{16,}", t)]
+    if face and _usable(face.family):
+        family = face.family
+        words = family.lower().split()
+        rest = tokens[len(words):] if [t.lower() for t in tokens[: len(words)]] == words else []
+        style = " ".join(rest) or _css_style(face)
+    else:
+        cut = next((i for i, t in enumerate(tokens) if t.lower() in _STYLE_WORDS), len(tokens))
+        family = " ".join(tokens[:cut])
+        style = " ".join(tokens[cut:]) or "Regular"
+    if not family:
+        return
+    entry.names = Names(
+        family=family,
+        style=style,
+        full=f"{family} {style}",
+        postscript=f"{family}-{style}".replace(" ", ""),
+        typographic_family=family,
+        typographic_subfamily=style,
+    )
+    entry.names_deduced = True
+
+
+def _css_style(face: FontFace) -> str:
+    """'Light Italic' from font-weight 300 / font-style italic."""
+    try:
+        weight = min(_WEIGHT_STYLES, key=lambda w: abs(w - float(face.weight.split()[0])))
+    except ValueError:
+        weight = 400
+    italic = face.style.split()[0] in ("italic", "oblique") if face.style else False
+    if italic:
+        return "Italic" if weight == 400 else f"{_WEIGHT_STYLES[weight]} Italic"
+    return _WEIGHT_STYLES[weight]
 
 
 def _group_subsets(

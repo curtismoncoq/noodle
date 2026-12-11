@@ -33,6 +33,7 @@ class PreviewServer:
         self.saved = threading.Event()
         self.saved_paths: list[Path] = []
         self.saved_warnings: list[str] = []
+        self.cancelled = False  # set by the page's Cancel button; `saved` is set too
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
 
@@ -91,10 +92,14 @@ class PreviewServer:
                     self._json({"error": "not found"}, 404)
 
             def do_POST(self):
-                if self.path != "/api/save":
+                if self.path not in ("/api/save", "/api/cancel"):
                     return self._json({"error": "not found"}, 404)
                 if server.saved.is_set():
-                    return self._json({"error": "already saved"}, 409)
+                    return self._json({"error": "already saved or cancelled"}, 409)
+                if self.path == "/api/cancel":
+                    server.cancelled = True
+                    self._json({"cancelled": True})
+                    return server.saved.set()
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 try:
                     with warnings.catch_warnings(record=True) as caught:

@@ -75,6 +75,8 @@ def save(
 
 
 def _write(dest: Path, entry: Entry, font: TTFont, format: str, entry_edits: dict) -> Path:
+    if entry.names_deduced:  # the font's own names are junk: write the deduced ones
+        entry_edits = {"family": entry.names.family, "style": entry.names.style, **entry_edits}
     apply_edits(font, entry.names, entry_edits)
     final = final_names(entry.names, entry_edits)
     if format == "web":
@@ -89,7 +91,7 @@ def _write(dest: Path, entry: Entry, font: TTFont, format: str, entry_edits: dic
 
 
 def _sanitise(text: str) -> str:
-    return re.sub(r'[\s/\\:*?"<>|\x00-\x1f]+', "", text)
+    return re.sub(r'[\s/\\:*?"<>|\x00-\x1f\x7f]+', "", text)  # incl. DEL
 
 
 def _stem(entry: Entry, family: str | None, style: str | None) -> str:
@@ -105,6 +107,7 @@ def _url_basename(entry: Entry) -> PurePosixPath:
 
 
 def _unique_path(dest: Path, stem: str, ext: str) -> Path:
+    stem = stem.lstrip(".") or "font"  # a leading dot would hide the file
     path = dest / f"{stem}{ext}"
     n = 2
     while path.exists():

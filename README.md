@@ -12,8 +12,9 @@ loaded (including JS-injected and `data:` URI fonts) and opens a local preview
 page. `--headed` shows the browser and waits for Enter, so you can get past
 cookie walls or logins first. Pick **Desktop** (native `.ttf`/`.otf`) or
 **Web** (WOFF2) and click **Save** to write the fonts into `--out` (default:
-config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. Ctrl-C
-cancels without saving.
+config `out_dir`, else `~/Downloads`), inside a `<domain>/` folder. **Cancel**
+(or Ctrl-C) quits without saving. Fonts whose internal names are junk get
+names from their `@font-face` rule and URL.
 
 ## Config
 
