@@ -22,11 +22,12 @@ def main(argv: list[str] | None = None) -> int:
 
     catalog = None
     try:
-        print(f"Scanning {args.url} …")
+        print(f"Loading {args.url} …")
         catalog = scan(args.url, headed=args.headed)
-        print(f"Found {len(catalog.entries)} font(s).")
         if not catalog.entries:
+            print(f"No fonts found on {args.url}; nothing to preview.")
             return 0
+        print(f"Found {len(catalog.entries)} font(s).")
         server = PreviewServer(catalog, resolve_dest(args.url, args.out), DEFAULT_FORMAT)
         server.start()
         try:

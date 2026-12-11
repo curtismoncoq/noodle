@@ -1,5 +1,7 @@
 """Browser capture: load a page in Chrome and collect the font bytes it receives."""
 
+import time
+import urllib.request
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -9,6 +11,8 @@ from playwright.sync_api import sync_playwright
 from .errors import MsyfError
 
 FONT_EXTENSIONS = (".woff2", ".woff", ".ttf", ".otf")
+IDLE_MS = 500  # the network counts as idle after this long with nothing in flight
+IDLE_TIMEOUT_MS = 15_000  # give up waiting for idle on pages that never settle
 
 
 @dataclass
@@ -28,25 +32,93 @@ def _is_font(response) -> bool:
     return urlparse(response.url).path.lower().endswith(FONT_EXTENSIONS)
 
 
+def _track_network(page) -> dict:
+    """Count requests in flight and when the network last changed."""
+    state = {"inflight": 0, "last": time.monotonic()}
+
+    def started(_):
+        state["inflight"] += 1
+        state["last"] = time.monotonic()
+
+    def ended(_):
+        state["inflight"] = max(0, state["inflight"] - 1)
+        state["last"] = time.monotonic()
+
+    page.on("request", started)
+    page.on("requestfinished", ended)
+    page.on("requestfailed", ended)
+    return state
+
+
+def _track_data_url_fonts(page) -> list[str]:
+    """Collect `data:` URL fonts the page loads.
+
+    Playwright hides `data:` requests, but Chrome's DevTools protocol reports
+    them; their bytes are in the URL itself.
+    """
+    urls: list[str] = []
+    cdp = page.context.new_cdp_session(page)
+    cdp.on(
+        "Network.requestWillBeSent",
+        lambda e: urls.append(e["request"]["url"])
+        if e.get("type") == "Font" and e["request"]["url"].startswith("data:")
+        else None,
+    )
+    cdp.send("Network.enable")
+    return urls
+
+
+def _decode_data_url(url: str) -> bytes:
+    with urllib.request.urlopen(url) as f:  # stdlib decodes base64 and %-escapes
+        return f.read()
+
+
+def _wait_for_network_idle(page, state: dict) -> None:
+    """Wait until nothing has been in flight for IDLE_MS.
+
+    Playwright's `wait_for_load_state("networkidle")` returns at once if the
+    page already reached idle, so it misses requests started after scrolling.
+    """
+    deadline = time.monotonic() + IDLE_TIMEOUT_MS / 1000
+    while time.monotonic() < deadline:
+        quiet = time.monotonic() - state["last"]
+        if state["inflight"] == 0 and quiet >= IDLE_MS / 1000:
+            return
+        page.wait_for_timeout(100)  # also pumps Playwright's event callbacks
+
+
+def _launch(p, headed: bool):
+    """Launch installed Google Chrome, else Playwright's bundled Chromium."""
+    try:
+        return p.chromium.launch(channel="chrome", headless=not headed)
+    except PlaywrightError:
+        pass
+    try:
+        return p.chromium.launch(headless=not headed)
+    except PlaywrightError as e:
+        raise MsyfError(
+            "Google Chrome isn't installed. Install it, or run "
+            "`uv run playwright install chromium` and try again."
+        ) from e
+
+
 def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
     with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch(channel="chrome", headless=not headed)
-        except PlaywrightError as e:
-            raise MsyfError(
-                "Could not launch Google Chrome. Install Chrome, or run "
-                "`uv run playwright install chromium`.\n" + str(e).splitlines()[0]
-            ) from e
+        browser = _launch(p, headed)
         try:
             page = browser.new_page()
             responses = []
             page.on("response", lambda r: responses.append(r) if _is_font(r) else None)
+            activity = _track_network(page)
+            data_urls = _track_data_url_fonts(page)
             try:
-                page.goto(url, wait_until="networkidle")
+                page.goto(url, wait_until="load")
             except PlaywrightError as e:
                 raise MsyfError(f"Could not load {url}: {str(e).splitlines()[0]}") from e
+            _wait_for_network_idle(page, activity)
             page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-            page.wait_for_load_state("networkidle")
+            activity["last"] = time.monotonic()  # give lazy loaders time to start
+            _wait_for_network_idle(page, activity)
             if headed:
                 input("Interact with the page, then press Enter to collect fonts… ")
             captures = []
@@ -56,6 +128,11 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
                         captures.append(Capture(url=r.url, data=r.body()))
                 except PlaywrightError:
                     pass  # body no longer available (e.g. redirect); skip
+            for data_url in dict.fromkeys(data_urls):  # dedupe, keep order
+                try:
+                    captures.append(Capture(url=data_url, data=_decode_data_url(data_url)))
+                except (ValueError, OSError):
+                    pass  # malformed data: URL; Chrome couldn't have used it either
             return captures
         finally:
             browser.close()
