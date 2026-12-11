@@ -15,6 +15,11 @@
   .meta { color: #666; font-size: 12px; word-break: break-all; }
   .sample { font-size: 32px; margin-top: 8px; overflow-wrap: anywhere; }
   button { font: inherit; padding: 8px 16px; cursor: pointer; }
+  .actions { display: flex; align-items: center; gap: 12px; }
+  .format { display: inline-flex; border: 1px solid #ccc; border-radius: 6px; overflow: hidden; }
+  .format label { padding: 6px 12px; cursor: pointer; }
+  .format input { position: absolute; opacity: 0; }
+  .format label:has(input:checked) { background: #111; color: #fff; }
   #status { margin-top: 16px; }
 </style>
 </head>
@@ -24,7 +29,13 @@
     <h1>msyf</h1>
     <div class="dest" id="dest"></div>
   </div>
-  <button id="save">Save</button>
+  <div class="actions">
+    <div class="format" role="radiogroup" aria-label="Format">
+      <label title="Native .ttf / .otf"><input type="radio" name="format" value="desktop" checked>Desktop</label>
+      <label title="WOFF2"><input type="radio" name="format" value="web">Web</label>
+    </div>
+    <button id="save">Save</button>
+  </div>
 </header>
 <main id="fonts"></main>
 <div id="status"></div>
@@ -59,6 +70,8 @@ function card(font) {
 async function load() {
   state = await (await fetch("/api/fonts")).json();
   $("dest").textContent = "Saving to " + state.dest;
+  const initial = document.querySelector(`input[name=format][value="${state.format}"]`);
+  if (initial) initial.checked = true;
   $("fonts").replaceChildren(...state.fonts.map(card));
 }
 
@@ -66,10 +79,11 @@ $("save").addEventListener("click", async () => {
   $("save").disabled = true;
   $("status").textContent = "Saving…";
   const selection = state.fonts.filter((f) => !f.error).map((f) => f.id);
+  const format = document.querySelector("input[name=format]:checked").value;
   const res = await fetch("/api/save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ selection, edits: {}, format: state.format, raw: [] }),
+    body: JSON.stringify({ selection, edits: {}, format, raw: [] }),
   });
   const body = await res.json();
   if (!res.ok) {

@@ -7,9 +7,9 @@ msyf <url> [--out DIR] [--headed]
 ```
 
 msyf opens the page in headless Google Chrome, captures every font it loads,
-and opens a local preview page. Click **Save** to write the fonts as native
-`.ttf`/`.otf` into `--out` (default `~/Downloads`), inside a `<domain>/`
-folder. Ctrl-C cancels without saving.
+and opens a local preview page. Pick **Desktop** (native `.ttf`/`.otf`) or
+**Web** (WOFF2) and click **Save** to write the fonts into `--out` (default
+`~/Downloads`), inside a `<domain>/` folder. Ctrl-C cancels without saving.
 
 ## Install
 

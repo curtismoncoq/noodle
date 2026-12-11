@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlparse
 
 from .catalog import Catalog, Entry
 
-FORMATS = ("desktop",)
+FORMATS = ("desktop", "web")
 
 
 def save(
@@ -19,7 +19,7 @@ def save(
     """Write each selected entry into `dest` (created if needed); return the paths.
 
     `desktop` writes the native sfnt flavour (.ttf for glyf, .otf for CFF),
-    unwrapped from WOFF/WOFF2, with no outline conversion.
+    unwrapped from WOFF/WOFF2, with no outline conversion. `web` writes WOFF2.
     """
     if format not in FORMATS:
         raise ValueError(f"unsupported format: {format!r}")
@@ -29,8 +29,12 @@ def save(
     for entry_id in selection:
         entry = catalog.get(entry_id)
         font = entry.open_font()
-        font.flavor = None
-        ext = ".otf" if entry.flavour == "cff" else ".ttf"
+        if format == "web":
+            font.flavor = "woff2"
+            ext = ".woff2"
+        else:
+            font.flavor = None
+            ext = ".otf" if entry.flavour == "cff" else ".ttf"
         path = _unique_path(dest, _stem(entry), ext)
         font.save(path)
         paths.append(path)
