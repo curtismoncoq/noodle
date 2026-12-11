@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>msyf fixture: unicode-range subsets</title>
 <style>
-  /* One face split into unicode-range subsets, as Google Fonts serves it. */
+  /* One face split into unicode-range subsets, as Google Fonts serves it: the
+     declared ranges overlap (every Google subset also claims the space). */
   @font-face {
     font-family: 'Fixture Split';
     font-style: normal;
@@ -17,14 +18,14 @@
     font-style: normal;
     font-weight: 400;
     src: url(/fonts/Inter-Regular-subset-B.woff2) format('woff2');
-    unicode-range: U+0040-005F;
+    unicode-range: U+0020, U+0040-005F;
   }
   @font-face {
     font-family: 'Fixture Split';
     font-style: normal;
     font-weight: 400;
     src: url(/fonts/Inter-Regular-subset-C.woff2) format('woff2');
-    unicode-range: U+0060-007E;
+    unicode-range: U+0020, U+0060-007E;
   }
   body { font-family: 'Fixture Split', sans-serif; }
 </style>

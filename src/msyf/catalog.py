@@ -196,8 +196,8 @@ def _group_subsets(
     """Group entries that are unicode-range subsets of one face into one entry.
 
     Members share declared family, weight and style and internal names, and
-    their declared unicode-ranges are disjoint. A group takes the place of its
-    first member.
+    each declares a unicode-range. Ranges may overlap (Google Fonts subsets
+    all claim the space, for one). A group takes the place of its first member.
     """
     groups: dict[tuple, list[tuple[Entry, list[tuple[int, int]]]]] = {}
     for entry in entries:
@@ -212,7 +212,7 @@ def _group_subsets(
     replaced: dict[str, Entry | None] = {}
     for group_members in groups.values():
         members = [m for m, _ in group_members]
-        if len(members) < 2 or not _disjoint([r for _, r in group_members]):
+        if len(members) < 2:
             continue
         group_id = hashlib.sha256("".join(m.id for m in members).encode()).hexdigest()[:12]
         group = Entry(
@@ -251,8 +251,3 @@ def _parse_unicode_range(text: str) -> list[tuple[int, int]]:
         else:
             ranges.append((int(part.replace("?", "0"), 16), int(part.replace("?", "F"), 16)))
     return ranges
-
-
-def _disjoint(ranges: list[list[tuple[int, int]]]) -> bool:
-    spans = sorted((lo, hi) for rs in ranges for lo, hi in rs)
-    return all(prev[1] < nxt[0] for prev, nxt in zip(spans, spans[1:]))
