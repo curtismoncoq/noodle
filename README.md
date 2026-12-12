@@ -5,7 +5,7 @@
 <p><img title="Noodle logo" src="docs/images/noodle.svg" width="320" height="320" alt="A bowl of noodles"></p>
 
 [![Version](https://img.shields.io/badge/version-0.1.0-e05d44)](CHANGELOG.md)
-[![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)<br>
+[![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)<br>
 [![License](https://img.shields.io/badge/license-MIT-4c1)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-3776ab)](.python-version)
 
