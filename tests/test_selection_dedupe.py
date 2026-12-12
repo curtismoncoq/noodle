@@ -31,8 +31,8 @@ def test_save_writes_only_selected_entries(fixture_site, tmp_path):
         icons = next(e for e in catalog.entries if e.icon)
         paths = save(catalog, selection=[icons.id], edits={}, format="desktop", dest=tmp_path)
 
-    assert paths == [tmp_path / "MaterialIcons-Regular.ttf"]
-    assert sorted(tmp_path.iterdir()) == paths
+    assert paths == [tmp_path / "Material Icons" / "MaterialIcons-Regular.ttf"]
+    assert sorted(p for p in tmp_path.rglob("*") if p.is_file()) == paths
     assert TTFont(paths[0])["name"].getDebugName(1) == "Material Icons"
 
 

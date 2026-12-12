@@ -26,6 +26,9 @@ def save(
 ) -> list[Path]:
     """Write each selected entry into `dest` (created if needed); return the paths.
 
+    Each font goes in a subfolder named after its final family, so the styles
+    of one family end up together; raw files go directly in `dest`.
+
     `desktop` writes the native sfnt flavour (.ttf for glyf, .otf for CFF),
     unwrapped from WOFF/WOFF2, with no outline conversion. `web` writes WOFF2.
     `edits` (by entry id) are applied to the written copy. A subset group is
@@ -85,13 +88,20 @@ def _write(dest: Path, entry: Entry, font: TTFont, format: str, entry_edits: dic
     else:
         font.flavor = None
         ext = ".otf" if entry.flavour == "cff" else ".ttf"
-    path = _unique_path(dest, _stem(entry, final.family, final.style), ext)
+    folder = dest / _folder(final.family)  # one subfolder per family
+    folder.mkdir(exist_ok=True)
+    path = _unique_path(folder, _stem(entry, final.family, final.style), ext)
     font.save(path)
     return path
 
 
 def _sanitise(text: str) -> str:
     return re.sub(r'[\s/\\:*?"<>|\x00-\x1f\x7f]+', "", text)  # incl. DEL
+
+
+def _folder(family: str | None) -> str:
+    """The family's folder name: spaces kept, path-unsafe characters dropped ("" if none)."""
+    return re.sub(r'[/\\:*?"<>|\x00-\x1f\x7f]+', "", family or "").strip().lstrip(".")
 
 
 def _stem(entry: Entry, family: str | None, style: str | None) -> str:

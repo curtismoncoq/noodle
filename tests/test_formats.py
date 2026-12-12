@@ -8,7 +8,7 @@ def test_save_web_writes_woff2_for_truetype_font(fixture_site, tmp_path):
         ids = [e.id for e in catalog.entries]
         paths = save(catalog, selection=ids, edits={}, format="web", dest=tmp_path)
 
-    assert paths == [tmp_path / "Inter-Regular.woff2"]
+    assert paths == [tmp_path / "Inter" / "Inter-Regular.woff2"]
     font = TTFont(paths[0])
     assert font.flavor == "woff2"
     assert "glyf" in font
@@ -20,7 +20,7 @@ def test_save_desktop_writes_otf_for_cff_font(fixture_site, tmp_path):
         ids = [e.id for e in catalog.entries]
         paths = save(catalog, selection=ids, edits={}, format="desktop", dest=tmp_path)
 
-    assert paths == [tmp_path / "Inter-Bold.otf"]
+    assert paths == [tmp_path / "Inter" / "Inter-Bold.otf"]
     font = TTFont(paths[0])
     assert font.flavor is None
     assert "CFF " in font
@@ -34,7 +34,7 @@ def test_save_web_writes_woff2_for_cff_font(fixture_site, tmp_path):
         ids = [e.id for e in catalog.entries]
         paths = save(catalog, selection=ids, edits={}, format="web", dest=tmp_path)
 
-    assert paths == [tmp_path / "Inter-Bold.woff2"]
+    assert paths == [tmp_path / "Inter" / "Inter-Bold.woff2"]
     assert paths[0].read_bytes()[:4] == b"wOF2"
     font = TTFont(paths[0])
     assert font.flavor == "woff2"
