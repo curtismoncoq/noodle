@@ -53,6 +53,7 @@ each selected face, `save()`:
    family and style so the files install as one family;
 3. writes **Desktop** files in their native flavour (`.ttf` for TrueType
    outlines, `.otf` for CFF) or **Web** files as WOFF2;
-4. names each file `Family-Style.ext` inside a folder named after the site.
+4. names each file `Family-Style.ext` and puts it in a subfolder named after
+   its family, inside a folder named after the site.
 
 Fonts noodle can't parse are written as their original bytes.

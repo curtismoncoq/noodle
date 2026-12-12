@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/logo.svg" width="120" alt="Noodle logo">
+<img src="docs/images/noodle.svg" width="160" alt="A bowl of noodles">
 
 # noodle
 
@@ -67,7 +67,8 @@ noodle <url> [--out DIR] [--headed]
 - `--headed` shows the browser and waits for Enter, so you can get past cookie
   walls or logins first.
 - `--out` sets where fonts are saved (default: config `out_dir`, else
-  `~/Downloads`). They go in a folder named after the site.
+  `~/Downloads`). They go in a folder named after the site, with one
+  subfolder per family.
 
 On the page, add the families you want with **Get font**, open the bag, pick
 **Desktop** or **Web** and click **Download all**. **Cancel without saving**
@@ -96,7 +97,7 @@ Italic toggle and named-weight styles.
 
 The **Glyphs** tab shows every mapped character. The **License** tab shows the
 font's metadata, license and embedding permissions, and lets you edit them
-before saving.
+before saving, or clear every field at once.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/glyphs-dark.jpg">
@@ -119,6 +120,7 @@ rename styles by hand.
 
 Subsets are merged back into one file, and every name record is rewritten from
 the family and style you settled on, so the fonts install as one family.
+Each family is saved in its own subfolder.
 
 ## Configuration
 

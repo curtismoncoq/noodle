@@ -22,7 +22,7 @@ def _names(path: Path) -> dict[int, str | None]:
 def test_family_and_style_edit_derives_consistent_names_and_filename(fixture_site, tmp_path):
     path = _save_one(fixture_site, tmp_path, {"family": "Fixture Sans", "style": "Bold"})
 
-    assert path == tmp_path / "FixtureSans-Bold.ttf"
+    assert path == tmp_path / "Fixture Sans" / "FixtureSans-Bold.ttf"
     assert _names(path) == {
         1: "Fixture Sans",
         2: "Bold",
@@ -36,7 +36,7 @@ def test_family_and_style_edit_derives_consistent_names_and_filename(fixture_sit
 def test_non_ribbi_style_moves_weight_into_legacy_family(fixture_site, tmp_path):
     path = _save_one(fixture_site, tmp_path, {"family": "Fixture Sans", "style": "SemiBold Italic"})
 
-    assert path == tmp_path / "FixtureSans-SemiBoldItalic.ttf"
+    assert path == tmp_path / "Fixture Sans" / "FixtureSans-SemiBoldItalic.ttf"
     assert _names(path) == {
         1: "Fixture Sans SemiBold",
         2: "Italic",
@@ -50,7 +50,7 @@ def test_non_ribbi_style_moves_weight_into_legacy_family(fixture_site, tmp_path)
 def test_style_only_edit_keeps_original_family(fixture_site, tmp_path):
     path = _save_one(fixture_site, tmp_path, {"style": "Light"})
 
-    assert path == tmp_path / "Inter-Light.ttf"
+    assert path == tmp_path / "Inter" / "Inter-Light.ttf"
     assert _names(path) == {
         1: "Inter Light",
         2: "Regular",
@@ -72,7 +72,7 @@ def test_explicit_overrides_win_over_derived_names(fixture_site, tmp_path):
     }
     path = _save_one(fixture_site, tmp_path, edits)
 
-    assert path == tmp_path / "FixtureSans-Medium.ttf"
+    assert path == tmp_path / "Fixture Sans" / "FixtureSans-Medium.ttf"
     assert _names(path) == {
         1: "Fixture Sans Medium",
         2: "Regular",
@@ -101,7 +101,7 @@ def test_metadata_edits_are_written(fixture_site, tmp_path):
     assert name.getDebugName(0) == "Copyright 2026 Example"
     assert font["OS/2"].achVendID == "EXF "
     # metadata-only edits leave the font's names and filename alone
-    assert path == tmp_path / "Inter-Regular.ttf"
+    assert path == tmp_path / "Inter" / "Inter-Regular.ttf"
     assert _names(path)[1] == "Inter"
     assert _names(path)[6] == "Inter-Regular"
 

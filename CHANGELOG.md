@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - MIT license, CI, contributing guide, issue and pull request templates.
+- The preview page has a favicon: the Noodle mark.
+- **Clear all fields** on the License tab empties every metadata and license
+  field, so saved files carry none of them.
+
+### Changed
+
+- Saved fonts go in one subfolder per family, inside the site's folder.
 
 ## [0.1.0] - 2026-12-11
 

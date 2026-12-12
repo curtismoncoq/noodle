@@ -35,7 +35,7 @@ def test_save_merges_subset_group_into_one_font_covering_their_union(fixture_sit
         ids = [e.id for e in catalog.entries]
         paths = save(catalog, selection=ids, edits={}, format="desktop", dest=tmp_path)
 
-    assert paths == [tmp_path / "Inter-Regular.ttf"]
+    assert paths == [tmp_path / "Inter" / "Inter-Regular.ttf"]
     merged = TTFont(paths[0])
     assert set(merged.getBestCmap()) == _cmap_union(*subsets)
     assert set(merged.getBestCmap()) == set(range(0x20, 0x7F))
@@ -56,9 +56,9 @@ def test_save_falls_back_to_separate_subset_files_when_merge_fails(
             paths = save(catalog, selection=ids, edits={}, format="desktop", dest=tmp_path)
 
     assert paths == [
-        tmp_path / "Inter-Regular.ttf",
-        tmp_path / "Inter-Regular-2.ttf",
-        tmp_path / "Inter-Regular-3.ttf",
+        tmp_path / "Inter" / "Inter-Regular.ttf",
+        tmp_path / "Inter" / "Inter-Regular-2.ttf",
+        tmp_path / "Inter" / "Inter-Regular-3.ttf",
     ]
     saved = [TTFont(p) for p in paths]
     subsets = [TTFont(FIXTURES / "fonts" / f"Inter-Regular-subset-{n}.woff2") for n in SUBSETS]
