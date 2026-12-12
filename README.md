@@ -1,21 +1,19 @@
 <div align="center">
 
-<img src="docs/images/noodle.svg" width="160" alt="A bowl of noodles">
+# Noodle—grab the fonts a website loads
 
-# noodle
+<p><img title="Noodle logo" src="docs/images/noodle.svg" width="320" height="320" alt="A bowl of noodles"></p>
 
-**Grab, preview, edit and save the fonts a website loads.**
+[![Version](https://img.shields.io/badge/version-0.1.0-e05d44)](CHANGELOG.md)
+[![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)<br>
+[![License](https://img.shields.io/badge/license-MIT-4c1)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.14-3776ab)](.python-version)
 
-[![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab.svg)](.python-version)
-
-**[Install](#installation)** &nbsp;•&nbsp;
-**[Getting started](#getting-started)** &nbsp;•&nbsp;
-**[Features](#features)** &nbsp;•&nbsp;
-**[How it works](docs/how-it-works.md)** &nbsp;•&nbsp;
-**[Contributing](docs/contributing.md)** &nbsp;•&nbsp;
-**[Changelog](CHANGELOG.md)**
+**[Installation](#installation)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+**[Getting Started](#getting-started)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+**[Features](#features)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+**[How It Works](docs/how-it-works.md)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+**[Contributing](docs/contributing.md)**
 
 </div>
 
