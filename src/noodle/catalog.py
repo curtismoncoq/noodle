@@ -11,10 +11,10 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from fontTools import unicodedata
-from fontTools.merge import Merger
 from fontTools.ttLib import TTFont
 
 from .capture import Capture, FontFace
+from .merge import merge_fonts
 
 
 @dataclass
@@ -92,11 +92,7 @@ class Entry:
 
     def open_font(self) -> TTFont:
         if self.subsets:
-            fonts = [s.open_font() for s in self.subsets]
-            # Merger silently drops fvar/CFF2, turning variable subsets static.
-            if any(tag in f for f in fonts for tag in ("fvar", "CFF2")):
-                raise ValueError("variable-font subsets can't be merged")
-            return Merger().merge(fonts)
+            return merge_fonts([s.open_font() for s in self.subsets])
         return TTFont(io.BytesIO(self.data))
 
 
