@@ -15,10 +15,22 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every Python version pyproject.toml claims, plus macOS (a desktop tool).
+        os: [ubuntu-latest]
+        python: ["3.12", "3.13", "3.14"]
+        include:
+          - os: macos-latest
+            python: "3.14"
+    runs-on: ${{ matrix.os }}
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
       - name: Install dependencies
         run: uv sync --locked
       - name: Type check

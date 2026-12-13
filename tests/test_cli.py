@@ -4,6 +4,7 @@ import pytest
 
 from noodle import cli
 from noodle.catalog import Catalog
+from noodle.errors import BrowserNotFound
 
 
 @pytest.fixture
@@ -101,3 +102,48 @@ def test_piped_output_has_no_escape_codes(monkeypatch, scanned, capsys):
     _answers(monkeypatch, "example.com", "", "")
     cli.main([])
     assert "\x1b[" not in capsys.readouterr().out
+
+
+@pytest.fixture
+def no_browser(monkeypatch, tmp_path):
+    """scan() finds no browser until install_browser() has run."""
+    state = {"installed": False, "scans": 0}
+
+    def fake_scan(url, headed=False):
+        state["scans"] += 1
+        if not state["installed"]:
+            raise BrowserNotFound("No Chromium browser found.")
+        return Catalog(url=url, entries=[], tempdir=tmp_path / "catalog")
+
+    monkeypatch.setattr(cli, "scan", fake_scan)
+    monkeypatch.setattr(cli.capture, "install_browser", lambda: state.update(installed=True))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    return state
+
+
+def test_missing_browser_is_downloaded_after_asking(monkeypatch, no_browser):
+    _answers(monkeypatch, "")  # Enter accepts the download
+
+    assert cli.main(["example.com"]) == 0
+    assert no_browser == {"installed": True, "scans": 2}
+
+
+def test_missing_browser_declined_exits_with_the_install_command(monkeypatch, no_browser, capsys):
+    _answers(monkeypatch, "n")
+
+    assert cli.main(["example.com"]) == 1
+    assert not no_browser["installed"]
+    assert "No Chromium browser found" in capsys.readouterr().err
+
+
+def test_missing_browser_without_a_terminal_does_not_ask(monkeypatch, no_browser):
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+
+    assert cli.main(["example.com"]) == 1
+    assert not no_browser["installed"]
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--version"])
+    assert capsys.readouterr().out.startswith("noodle ")

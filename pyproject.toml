@@ -1,18 +1,43 @@
 [project]
-name = "noodle"
+name = "noodle-fonts"
 version = "0.1.0"
 description = "Grab, preview, edit and save the fonts a website loads."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "curtismoncoq" }]
 requires-python = ">=3.12"
+keywords = ["fonts", "webfonts", "woff2", "typography", "playwright", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Text Processing :: Fonts",
+]
 dependencies = [
     "playwright>=1.48",
     "fonttools[woff]>=4.69.1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/curtismoncoq/noodle"
+Documentation = "https://github.com/curtismoncoq/noodle/blob/main/docs/how-it-works.md"
+Changelog = "https://github.com/curtismoncoq/noodle/blob/main/CHANGELOG.md"
+Issues = "https://github.com/curtismoncoq/noodle/issues"
+
 [project.scripts]
 noodle = "noodle.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/noodle"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs/how-it-works.md", "docs/contributing.md", "CHANGELOG.md", "uv.lock"]
 
 [build-system]
 requires = ["hatchling"]
