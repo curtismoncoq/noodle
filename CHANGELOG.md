@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The preview page has a favicon: the Noodle mark.
 - **Clear all fields** on the License tab empties every metadata and license
   field, so saved files carry none of them.
+- TrueType variable-font unicode-range subsets now merge into a single variable
+  font (preserving `fvar`, `avar`, `STAT`, `MVAR`, `gvar`, `HVAR`/`VVAR`,
+  `GDEF.VarStore` and `FeatureVariations`) instead of saving as separate files.
 
 ### Changed
 

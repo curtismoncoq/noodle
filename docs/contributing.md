@@ -34,6 +34,7 @@ thin adapter. [How it works](how-it-works.md) walks through the pipeline.
 | --- | --- |
 | `src/noodle/capture.py` | Drive Chrome with Playwright; collect font responses and the `@font-face` rules that declared them |
 | `src/noodle/catalog.py` | `Catalog` / `Entry` / `Names`; parse captured bytes with fontTools; group unicode-range subsets; deduce missing names |
+| `src/noodle/merge.py` | Merge static and TrueType variable-font subsets (`fvar`, `avar`, `STAT`, `MVAR`, `gvar`, `HVAR`, `VVAR`, `GDEF.VarStore`, `FeatureVariations`) |
 | `src/noodle/scan.py` | `scan()`: capture, then build the catalog |
 | `src/noodle/save.py` | `save()`: merge subset groups, convert, name and write files |
 | `src/noodle/edits.py` | Apply `save` edits: derived names (IDs 1/2/4/6/16/17), metadata and license fields, embedding flag (`fs_type`) |
