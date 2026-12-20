@@ -5,8 +5,11 @@ noodle turns a URL into font files in four steps: **capture**, **catalog**,
 
 ## 1. Capture (`capture.py`)
 
-Playwright launches Google Chrome (or Playwright's Chromium if Chrome isn't
-installed) and loads the page. noodle waits for the network to go idle, scrolls
+Playwright launches the first Chromium browser that starts: Google Chrome, then
+Edge, then Brave, Chromium, Vivaldi or Arc from where they usually install, then
+Playwright's own Chromium. Firefox and Safari can't be used, because capture
+relies on Chrome's DevTools protocol. If none start, the CLI offers to download
+Playwright's Chromium. Then it loads the page. noodle waits for the network to go idle, scrolls
 to the bottom to trigger lazy loading, then waits again. With `--headed` the
 window is visible and noodle waits for Enter, so you can accept cookies or log
 in first.

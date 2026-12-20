@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TrueType variable-font unicode-range subsets now merge into a single variable
   font (preserving `fvar`, `avar`, `STAT`, `MVAR`, `gvar`, `HVAR`/`VVAR`,
   `GDEF.VarStore` and `FeatureVariations`) instead of saving as separate files.
+- Published on PyPI as `noodle-fonts`: `uv tool install noodle-fonts` or
+  `pipx install noodle-fonts` (the command is still `noodle`).
+- Without Google Chrome, noodle uses Edge, Brave, Chromium, Vivaldi or Arc; with
+  no Chromium browser at all, it offers to download Chromium on first run.
+- `noodle --version`.
 
 ### Changed
 

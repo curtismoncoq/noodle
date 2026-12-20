@@ -9,11 +9,13 @@ import io
 import os
 import sys
 import webbrowser
+from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlparse
 
+from . import capture
 from .config import resolve
-from .errors import NoodleError
+from .errors import BrowserNotFound, NoodleError
 from .scan import scan
 from .server import PreviewServer
 
@@ -97,11 +99,30 @@ def _ask(args: argparse.Namespace) -> str:
     return url
 
 
+def _scan(url: str, headed: bool):
+    """scan(), offering to download Chromium first if no Chromium browser is installed."""
+    try:
+        return scan(url, headed=headed)
+    except BrowserNotFound:
+        if not sys.stdin.isatty():
+            raise
+        _warn("No Chromium browser found (Chrome, Edge, Brave, Chromium…).")
+        try:
+            answer = _prompt("Download Chromium for noodle now?", "Yes", _paint("y/n, one-time download", DIM))
+        except EOFError:
+            answer = "n"
+        if answer.strip().lower() not in ("", "y", "yes"):
+            raise
+        capture.install_browser()
+        return scan(url, headed=headed)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="noodle", description="Grab a website's fonts. Run without arguments to be asked.")
     parser.add_argument("url", nargs="?", help="the page to grab fonts from; https:// is added if missing")
     parser.add_argument("--out", help="folder to save into (default: config out_dir, else ~/Downloads)")
     parser.add_argument("--headed", action="store_true", help="show the browser")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {version('noodle-fonts')}")
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(line_buffering=True)  # progress shows up when piped
@@ -126,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         settings = resolve(url, args.out)
         print(f"Loading {_paint(url, CYAN)} …")
-        catalog = scan(url, headed=args.headed)
+        catalog = _scan(url, args.headed)
         if not catalog.entries:
             print(_paint(f"No fonts found on {url}; nothing to preview.", YELLOW))
             return 0

@@ -1,18 +1,22 @@
-"""Browser capture: load a page in Chrome and collect the font bytes it receives."""
+"""Browser capture: load a page in a Chromium browser and collect the font bytes it receives."""
 
+import os
 import re
 import shlex
+import shutil
+import subprocess
 import sys
 import time
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Request
 from playwright.sync_api import sync_playwright
 
-from .errors import NoodleError
+from .errors import BrowserNotFound, NoodleError
 
 FONT_EXTENSIONS = (".woff2", ".woff", ".ttf", ".otf")
 # Signatures sniffed in non-font responses. Apple's legacy "true" tag is left
@@ -142,19 +146,61 @@ def _wait_for_network_idle(page, state: dict) -> None:
         page.wait_for_timeout(100)  # also pumps Playwright's event callbacks
 
 
+# Chromium browsers Playwright finds by channel name, in order of preference.
+_CHANNELS = ("chrome", "msedge")
+# Other Chromium browsers, by where they install. Firefox and Safari can't be
+# used: capture needs Chrome's DevTools protocol.
+_MAC_APPS = ("Brave Browser", "Chromium", "Vivaldi", "Arc")
+_LINUX_COMMANDS = ("brave-browser", "brave", "chromium", "chromium-browser", "vivaldi")
+_WINDOWS_PATHS = (
+    ("PROGRAMFILES", r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+    ("LOCALAPPDATA", r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+    ("LOCALAPPDATA", r"Chromium\Application\chrome.exe"),
+    ("LOCALAPPDATA", r"Vivaldi\Application\vivaldi.exe"),
+)
+
+
+def _other_browsers() -> list[str]:
+    """Executables of installed Chromium browsers Playwright has no channel for."""
+    if sys.platform == "darwin":
+        candidates = [
+            str(folder / f"{app}.app" / "Contents" / "MacOS" / app)
+            for app in _MAC_APPS
+            for folder in (Path("/Applications"), Path.home() / "Applications")
+        ]
+    elif sys.platform == "win32":
+        candidates = [str(Path(os.environ[var]) / sub) for var, sub in _WINDOWS_PATHS if var in os.environ]
+    else:
+        candidates = [path for cmd in _LINUX_COMMANDS if (path := shutil.which(cmd))]
+    return [c for c in candidates if Path(c).is_file()]
+
+
+def _install_command() -> list[str]:
+    return [sys.executable, "-m", "playwright", "install", "chromium"]
+
+
 def _launch(p, headed: bool):
-    """Launch installed Google Chrome, else Playwright's bundled Chromium."""
-    try:
-        return p.chromium.launch(channel="chrome", headless=not headed)
-    except PlaywrightError:
-        pass
-    try:
-        return p.chromium.launch(headless=not headed)
-    except PlaywrightError as e:
-        install = shlex.join([sys.executable, "-m", "playwright", "install", "chromium"])
-        raise NoodleError(
-            f"Google Chrome isn't installed. Install it, or run `{install}` and try again."
-        ) from e
+    """Launch the first Chromium browser that starts: Chrome, Edge, another
+    installed one, then Playwright's own Chromium."""
+    attempts: list[dict] = [{"channel": c} for c in _CHANNELS]
+    attempts += [{"executable_path": path} for path in _other_browsers()]
+    attempts.append({})  # Playwright's Chromium, if downloaded
+    for options in attempts:
+        try:
+            return p.chromium.launch(headless=not headed, **options)
+        except PlaywrightError:
+            pass
+    raise BrowserNotFound(
+        "No Chromium browser found. Install Google Chrome (or Edge, Brave, Chromium…), "
+        f"or run `{shlex.join(_install_command())}` and try again."
+    )
+
+
+def install_browser() -> None:
+    """Download Playwright's Chromium, for when no Chromium browser is installed."""
+    command = _install_command()
+    if subprocess.run(command).returncode != 0:
+        raise NoodleError(f"Downloading Chromium failed. Try running `{shlex.join(command)}` yourself.")
 
 
 def capture_fonts(url: str, headed: bool = False) -> list[Capture]:

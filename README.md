@@ -2,24 +2,24 @@
 
 # Noodle—grab the fonts a website loads
 
-<p><img title="Noodle logo" src="docs/images/noodle.svg" width="320" height="320" alt="A bowl of noodles"></p>
+<p><img title="Noodle logo" src="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/noodle.svg" width="320" height="320" alt="A bowl of noodles"></p>
 
-[![Version](https://img.shields.io/badge/version-0.1.0-e05d44)](CHANGELOG.md)
+[![PyPI](https://img.shields.io/pypi/v/noodle-fonts?color=e05d44)](https://pypi.org/project/noodle-fonts/)
 [![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)<br>
-[![License](https://img.shields.io/badge/license-MIT-4c1)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.14-3776ab)](.python-version)
+[![License](https://img.shields.io/badge/license-MIT-4c1)](https://github.com/curtismoncoq/noodle/blob/main/LICENSE)
+[![Python](https://img.shields.io/pypi/pyversions/noodle-fonts?color=3776ab)](https://pypi.org/project/noodle-fonts/)
 
 **[Installation](#installation)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
 **[Getting Started](#getting-started)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
 **[Features](#features)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
-**[How It Works](docs/how-it-works.md)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
-**[Contributing](docs/contributing.md)**
+**[How It Works](https://github.com/curtismoncoq/noodle/blob/main/docs/how-it-works.md)** &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+**[Contributing](https://github.com/curtismoncoq/noodle/blob/main/docs/contributing.md)**
 
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.jpg">
-  <img src="docs/images/list-light.jpg" alt="The Noodle Fonts page listing the families a website loaded">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/list-dark.jpg">
+  <img src="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/list-light.jpg" alt="The Noodle Fonts page listing the families a website loaded">
 </picture>
 
 ## Introduction
@@ -37,23 +37,23 @@ installs cleanly.
 
 ## Installation
 
-You need [uv](https://docs.astral.sh/uv/) and Google Chrome.
-
 ```sh
-git clone https://github.com/curtismoncoq/noodle
-cd noodle
-uv tool install .        # puts `noodle` on your PATH
+uv tool install noodle-fonts     # or: pipx install noodle-fonts
 ```
 
-Without Chrome, run `uv run playwright install chromium` and noodle will use
-that instead.
+This puts `noodle` on your PATH. It needs Python 3.12 or later, which
+[uv](https://docs.astral.sh/uv/) downloads for you if it's missing.
+
+noodle drives Google Chrome, or another Chromium browser if Chrome isn't
+installed: Edge, Brave, Chromium, Vivaldi or Arc. With none of them, the first
+run offers to download Chromium for noodle (once).
 
 ## Getting started
 
 Run `noodle` with no arguments and it asks for the website, whether to show the
 browser first and where to save:
 
-<img src="docs/images/cli.png" width="720" alt="noodle asking for a website, whether to show the browser and where to save">
+<img src="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/cli.png" width="720" alt="noodle asking for a website, whether to show the browser and where to save">
 
 Or pass everything at once:
 
@@ -87,8 +87,8 @@ a list of styles. Variable fonts get a **Variable Axes** panel with sliders, an
 Italic toggle and named-weight styles.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/specimen-dark.jpg">
-  <img src="docs/images/specimen-light.jpg" alt="The specimen page of a variable font, with the type tester and Variable Axes panel">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/specimen-dark.jpg">
+  <img src="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/specimen-light.jpg" alt="The specimen page of a variable font, with the type tester and Variable Axes panel">
 </picture>
 
 ### Glyphs, license and metadata
@@ -98,8 +98,8 @@ font's metadata, license and embedding permissions, and lets you edit them
 before saving, or clear every field at once.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/glyphs-dark.jpg">
-  <img src="docs/images/glyphs-light.jpg" alt="The Glyphs tab">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/glyphs-dark.jpg">
+  <img src="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/glyphs-light.jpg" alt="The Glyphs tab">
 </picture>
 
 ### Names that make sense
@@ -110,8 +110,8 @@ shows the evidence for every font and lets you regroup fonts into families and
 rename styles by hand.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/debug-dark.jpg">
-  <img src="docs/images/debug-light.jpg" alt="The Debug page, showing each font's names, @font-face rule and file">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/debug-dark.jpg">
+  <img src="https://raw.githubusercontent.com/curtismoncoq/noodle/main/docs/images/debug-light.jpg" alt="The Debug page, showing each font's names, @font-face rule and file">
 </picture>
 
 ### Clean files
@@ -138,11 +138,11 @@ font's license on its **License** tab.
 
 ## Contributing
 
-See [docs/contributing.md](docs/contributing.md) for setup, the project layout
-and how tests work, and [docs/how-it-works.md](docs/how-it-works.md) for the
+See [docs/contributing.md](https://github.com/curtismoncoq/noodle/blob/main/docs/contributing.md) for setup, the project layout
+and how tests work, and [docs/how-it-works.md](https://github.com/curtismoncoq/noodle/blob/main/docs/how-it-works.md) for the
 pipeline from capture to saved file.
 
 ## License
 
-noodle is released under the [MIT License](LICENSE). Fonts you save keep their
+noodle is released under the [MIT License](https://github.com/curtismoncoq/noodle/blob/main/LICENSE). Fonts you save keep their
 own licenses.
