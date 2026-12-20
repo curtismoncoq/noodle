@@ -38,11 +38,19 @@ installs cleanly.
 ## Installation
 
 ```sh
+brew install curtismoncoq/tools/noodle
+```
+
+Use the full name: plain `brew install noodle` installs a different tool.
+
+Or, without Homebrew:
+
+```sh
 uv tool install noodle-fonts     # or: pipx install noodle-fonts
 ```
 
-This puts `noodle` on your PATH. It needs Python 3.12 or later, which
-[uv](https://docs.astral.sh/uv/) downloads for you if it's missing.
+Either way puts `noodle` on your PATH. The second needs Python 3.12 or later,
+which [uv](https://docs.astral.sh/uv/) downloads for you if it's missing.
 
 noodle drives Google Chrome, or another Chromium browser if Chrome isn't
 installed: Edge, Brave, Chromium, Vivaldi or Arc. With none of them, the first
