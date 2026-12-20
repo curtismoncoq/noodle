@@ -3,8 +3,8 @@ name = "noodle-fonts"
 version = "0.2.0"
 description = "Grab, preview, edit and save the fonts a website loads."
 readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
+license = "MIT AND OFL-1.1 AND Apache-2.0"  # MIT, except the two page fonts
+license-files = ["LICENSE", "src/noodle/static/fonts/*-LICENSE.txt"]
 authors = [{ name = "curtismoncoq" }]
 requires-python = ">=3.12"
 keywords = ["fonts", "webfonts", "woff2", "typography", "playwright", "cli"]

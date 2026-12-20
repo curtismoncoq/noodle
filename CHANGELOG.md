@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The preview page's icons now come from the open-licensed Material Symbols, and
+  both of the page's fonts ship with their licenses.
 - Saved fonts go in one subfolder per family, inside the site's folder.
 
 ## [0.1.0] - 2026-12-11

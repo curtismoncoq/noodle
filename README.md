@@ -145,4 +145,6 @@ pipeline from capture to saved file.
 ## License
 
 noodle is released under the [MIT License](https://github.com/curtismoncoq/noodle/blob/main/LICENSE). Fonts you save keep their
-own licenses.
+own licenses. The preview page's own fonts are modified copies of Google Sans Flex
+(SIL OFL 1.1) and Material Symbols (Apache 2.0); see
+[their sources and licenses](https://github.com/curtismoncoq/noodle/blob/main/src/noodle/static/fonts/README.md).
