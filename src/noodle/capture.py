@@ -1,5 +1,6 @@
 """Browser capture: load a page in a Chromium browser and collect the font bytes it receives."""
 
+import contextlib
 import os
 import re
 import shlex
@@ -13,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
+from playwright.sync_api import BrowserContext
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Request
 from playwright.sync_api import sync_playwright
@@ -197,8 +199,13 @@ def _default_browser() -> str | None:
 def _launch_options(path: str, scratch: str) -> dict:
     options: dict = {"executable_path": path}
     if Path(path).name == "Ardia":
-        # Ardia only lets itself be driven on a data folder of its own.
-        options |= {"args": ["--no-onboarding"], "env": {**os.environ, "ARDIA_DATA_DIR": scratch}}
+        # Ardia only lets itself be driven on a data folder of its own. Naming its
+        # profile there makes noodle use Ardia's first window, not open a second one.
+        options |= {
+            "user_data_dir": str(Path(scratch) / "Chromium"),
+            "args": ["--no-onboarding"],
+            "env": {**os.environ, "ARDIA_DATA_DIR": scratch},
+        }
     return options
 
 
@@ -223,6 +230,8 @@ def _launch(p, headed: bool, scratch: str):
     attempts.append({})  # Playwright's Chromium, if downloaded
     for options in attempts:
         try:
+            if "user_data_dir" in options:
+                return p.chromium.launch_persistent_context(headless=not headed, **options)
             return p.chromium.launch(headless=not headed, **options)
         except PlaywrightError:
             pass
@@ -246,7 +255,7 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
     ):
         browser = _launch(p, headed, scratch)
         try:
-            page = browser.new_page()
+            page = browser.pages[0] if isinstance(browser, BrowserContext) else browser.new_page()
             responses = []
             sheets = []
 
@@ -297,7 +306,8 @@ def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
                     pass  # malformed data: URL; Chrome couldn't have used it either
             return captures
         finally:
-            browser.close()
+            with contextlib.suppress(PlaywrightError):  # already gone after Ctrl-C
+                browser.close()
 
 
 def _face_for(response, faces: dict[str, FontFace]) -> FontFace | None:

@@ -6,6 +6,7 @@ the browser, and where to save.
 
 import argparse
 import io
+import logging
 import os
 import sys
 import webbrowser
@@ -172,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
             print(path)
         return 0
     except KeyboardInterrupt:
+        # Ctrl-C also stops Playwright's driver, which asyncio would report as an error on exit.
+        logging.getLogger("asyncio").disabled = True
         _warn("\nCancelled; nothing saved.")
         return 130
     except NoodleError as e:

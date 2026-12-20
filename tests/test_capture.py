@@ -42,6 +42,7 @@ def test_missing_chrome_hint_prints_a_runnable_install_command(fixture_site, mon
         raise Error("Executable doesn't exist")
 
     monkeypatch.setattr(BrowserType, "launch", not_installed)
+    monkeypatch.setattr(BrowserType, "launch_persistent_context", not_installed)
     monkeypatch.setattr(sys, "executable", "/Applications/My Tools/python3")
 
     with pytest.raises(NoodleError) as excinfo:
@@ -127,6 +128,7 @@ def test_ardia_gets_a_data_folder_of_its_own():
     options = capture._launch_options("/Apps/Ardia", "/tmp/scratch")
 
     assert options["env"]["ARDIA_DATA_DIR"] == "/tmp/scratch"
+    assert options["user_data_dir"] == "/tmp/scratch/Chromium"
     assert options["args"] == ["--no-onboarding"]
 
 

@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   noodle supports it.
 - Ardia and Dia are supported. Dia is only used when the browser is hidden.
 
+### Fixed
+
+- Pressing Ctrl-C while the browser is open no longer prints a Playwright error.
+
 ### Removed
 
 - Arc is no longer used.

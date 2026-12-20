@@ -1,5 +1,10 @@
 """The command line: arguments, and the prompts when run with none."""
 
+import os
+import signal
+import subprocess
+import sys
+
 import pytest
 
 from noodle import cli
@@ -147,3 +152,39 @@ def test_version(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--version"])
     assert capsys.readouterr().out.startswith("noodle ")
+
+
+# Runs the CLI as `--headed` does, up to its prompt, without needing a display.
+_HEADED_CLI = """
+import signal, sys
+from noodle import capture, cli
+signal.signal(signal.SIGINT, signal.default_int_handler)  # ignored when run in the background
+launch = capture._launch
+if sys.argv[2] == "own profile":  # how Ardia is launched
+    capture._launch = lambda p, headed, scratch: p.chromium.launch_persistent_context(scratch, channel="chrome")
+else:
+    capture._launch = lambda p, headed, scratch: launch(p, False, scratch)
+sys.exit(cli.main([sys.argv[1], "--headed"]))
+"""
+
+
+@pytest.mark.parametrize("mode", ["normal", "own profile"])
+def test_ctrl_c_at_the_headed_prompt_prints_only_that_it_was_cancelled(fixture_site, mode):
+    process = subprocess.Popen(
+        [sys.executable, "-c", _HEADED_CLI, f"{fixture_site}/index.html", mode],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+    )
+    try:
+        output = b""
+        while b"press Enter" not in output:
+            chunk = os.read(process.stdout.fileno(), 4096)
+            assert chunk, process.stderr.read().decode()
+            output += chunk
+        # Ctrl-C in a terminal also reaches Playwright's driver, so signal the whole group.
+        os.killpg(process.pid, signal.SIGINT)
+        _, err = process.communicate(timeout=30)
+    finally:
+        process.kill()
+
+    assert process.returncode == 130
+    assert err.decode().strip() == "Cancelled; nothing saved."
