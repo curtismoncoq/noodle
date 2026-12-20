@@ -1,6 +1,6 @@
 [project]
 name = "noodle-fonts"
-version = "0.2.0"
+version = "0.3.0"
 description = "Grab, preview, edit and save the fonts a website loads."
 readme = "README.md"
 license = "MIT AND OFL-1.1 AND Apache-2.0"  # MIT, except the two page fonts
