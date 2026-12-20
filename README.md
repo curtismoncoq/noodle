@@ -53,8 +53,8 @@ Either way puts `noodle` on your PATH. The second needs Python 3.12 or later,
 which [uv](https://docs.astral.sh/uv/) downloads for you if it's missing.
 
 noodle drives Google Chrome, or another Chromium browser if Chrome isn't
-installed: Edge, Brave, Chromium, Vivaldi or Arc. With none of them, the first
-run offers to download Chromium for noodle (once).
+installed: Edge, Brave, Chromium, Vivaldi, Ardia or Dia. With none of them, the
+first run offers to download Chromium for noodle (once).
 
 ## Getting started
 
@@ -71,7 +71,8 @@ noodle <url> [--out DIR] [--headed]
 
 - `https://` is added when the address has no scheme, so `noodle example.com` works.
 - `--headed` shows the browser and waits for Enter, so you can get past cookie
-  walls or logins first.
+  walls or logins first. On a Mac it opens your default browser if that's one of
+  the above (except Dia). It always starts logged out, with a blank profile.
 - `--out` sets where fonts are saved (default: config `out_dir`, else
   `~/Downloads`). They go in a folder named after the site, with one
   subfolder per family.

@@ -6,6 +6,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from dataclasses import dataclass
@@ -150,7 +151,10 @@ def _wait_for_network_idle(page, state: dict) -> None:
 _CHANNELS = ("chrome", "msedge")
 # Other Chromium browsers, by where they install. Firefox and Safari can't be
 # used: capture needs Chrome's DevTools protocol.
-_MAC_APPS = ("Brave Browser", "Chromium", "Vivaldi", "Arc")
+_MAC_APPS = ("Brave Browser", "Chromium", "Vivaldi", "Ardia", "Dia")
+# Dia covers the page with a full-screen intro on every fresh profile, so it's
+# only used hidden.
+_HIDDEN_ONLY = ("Dia",)
 _LINUX_COMMANDS = ("brave-browser", "brave", "chromium", "chromium-browser", "vivaldi")
 _WINDOWS_PATHS = (
     ("PROGRAMFILES", r"BraveSoftware\Brave-Browser\Application\brave.exe"),
@@ -175,15 +179,47 @@ def _other_browsers() -> list[str]:
     return [c for c in candidates if Path(c).is_file()]
 
 
+def _default_browser() -> str | None:
+    """Executable of the user's default browser, if it's one noodle can show (macOS only)."""
+    if sys.platform != "darwin":
+        return None
+    script = (
+        'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace'
+        '.URLForApplicationToOpenURL($.NSURL.URLWithString("https://example.com")).path.js'
+    )
+    result = subprocess.run(["osascript", "-l", "JavaScript", "-e", script], capture_output=True, text=True)
+    app = Path(result.stdout.strip())
+    if app.stem in _HIDDEN_ONLY or app.stem not in ("Google Chrome", "Microsoft Edge", *_MAC_APPS):
+        return None
+    return str(app / "Contents" / "MacOS" / app.stem)
+
+
+def _launch_options(path: str, scratch: str) -> dict:
+    options: dict = {"executable_path": path}
+    if Path(path).name == "Ardia":
+        # Ardia only lets itself be driven on a data folder of its own.
+        options |= {"args": ["--no-onboarding"], "env": {**os.environ, "ARDIA_DATA_DIR": scratch}}
+    return options
+
+
 def _install_command() -> list[str]:
     return [sys.executable, "-m", "playwright", "install", "chromium"]
 
 
-def _launch(p, headed: bool):
-    """Launch the first Chromium browser that starts: Chrome, Edge, another
-    installed one, then Playwright's own Chromium."""
-    attempts: list[dict] = [{"channel": c} for c in _CHANNELS]
-    attempts += [{"executable_path": path} for path in _other_browsers()]
+def _launch(p, headed: bool, scratch: str):
+    """Launch the first Chromium browser that starts: the default one if it will
+    be shown, Chrome, Edge, another installed one, then Playwright's own Chromium.
+
+    `scratch` is an empty folder for browsers that need one; it must outlive the browser.
+    """
+    others = _other_browsers()
+    attempts: list[dict] = []
+    if headed:
+        others = [path for path in others if Path(path).name not in _HIDDEN_ONLY]
+        if default := _default_browser():
+            attempts.append(_launch_options(default, scratch))
+    attempts += [{"channel": c} for c in _CHANNELS]
+    attempts += [_launch_options(path, scratch) for path in others]
     attempts.append({})  # Playwright's Chromium, if downloaded
     for options in attempts:
         try:
@@ -204,8 +240,11 @@ def install_browser() -> None:
 
 
 def capture_fonts(url: str, headed: bool = False) -> list[Capture]:
-    with sync_playwright() as p:
-        browser = _launch(p, headed)
+    with (
+        tempfile.TemporaryDirectory(prefix="noodle-browser-", ignore_cleanup_errors=True) as scratch,
+        sync_playwright() as p,
+    ):
+        browser = _launch(p, headed, scratch)
         try:
             page = browser.new_page()
             responses = []

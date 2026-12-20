@@ -6,13 +6,14 @@ noodle turns a URL into font files in four steps: **capture**, **catalog**,
 ## 1. Capture (`capture.py`)
 
 Playwright launches the first Chromium browser that starts: Google Chrome, then
-Edge, then Brave, Chromium, Vivaldi or Arc from where they usually install, then
+Edge, then Brave, Chromium, Vivaldi, Ardia or Dia from where they usually install, then
 Playwright's own Chromium. Firefox and Safari can't be used, because capture
 relies on Chrome's DevTools protocol. If none start, the CLI offers to download
 Playwright's Chromium. Then it loads the page. noodle waits for the network to go idle, scrolls
 to the bottom to trigger lazy loading, then waits again. With `--headed` the
 window is visible and noodle waits for Enter, so you can accept cookies or log
-in first.
+in first. On macOS a visible run tries the default browser first, if it's one of
+these. Dia is only used hidden, because its intro covers the page.
 
 Every font response is kept, including `data:` URIs, which Playwright hides but
 Chrome's DevTools protocol reports. noodle also reads the page's `@font-face`

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On macOS, showing the browser (`--headed`) opens your default browser if
+  noodle supports it.
+- Ardia and Dia are supported. Dia is only used when the browser is hidden.
+
+### Removed
+
+- Arc is no longer used.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
