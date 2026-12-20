@@ -1,5 +1,6 @@
 """Capture edge cases: caching, redirects, sniffing, odd CSS and pages."""
 
+import subprocess
 import sys
 
 import pytest
@@ -41,6 +42,7 @@ def test_missing_chrome_hint_prints_a_runnable_install_command(fixture_site, mon
         raise Error("Executable doesn't exist")
 
     monkeypatch.setattr(BrowserType, "launch", not_installed)
+    monkeypatch.setattr(BrowserType, "launch_persistent_context", not_installed)
     monkeypatch.setattr(sys, "executable", "/Applications/My Tools/python3")
 
     with pytest.raises(NoodleError) as excinfo:
@@ -84,7 +86,7 @@ def test_launch_falls_back_from_chrome_to_other_chromium_browsers(monkeypatch):
     monkeypatch.setattr(capture, "_other_browsers", lambda: ["/Apps/Brave"])
     p = _fake_playwright({"executable_path": "/Apps/Brave"})
 
-    assert capture._launch(p, headed=False) == "browser"
+    assert capture._launch(p, headed=False, scratch="/tmp/scratch") == "browser"
     assert p.chromium.tried == [{"channel": "chrome"}, {"channel": "msedge"}, {"executable_path": "/Apps/Brave"}]
 
 
@@ -92,5 +94,58 @@ def test_launch_falls_back_to_playwrights_chromium_last(monkeypatch):
     monkeypatch.setattr(capture, "_other_browsers", lambda: [])
     p = _fake_playwright({})
 
-    assert capture._launch(p, headed=False) == "browser"
+    assert capture._launch(p, headed=False, scratch="/tmp/scratch") == "browser"
 
+
+def test_shown_browser_is_the_default_one_first(monkeypatch):
+    monkeypatch.setattr(capture, "_default_browser", lambda: "/Apps/Vivaldi")
+    monkeypatch.setattr(capture, "_other_browsers", lambda: [])
+    p = _fake_playwright({"channel": "chrome"})
+
+    assert capture._launch(p, headed=True, scratch="/tmp/scratch") == "browser"
+    assert p.chromium.tried == [{"executable_path": "/Apps/Vivaldi"}, {"channel": "chrome"}]
+
+
+def test_hidden_browser_ignores_the_default_one(monkeypatch):
+    monkeypatch.setattr(capture, "_default_browser", lambda: "/Apps/Vivaldi")
+    p = _fake_playwright({"channel": "chrome"})
+
+    assert capture._launch(p, headed=False, scratch="/tmp/scratch") == "browser"
+    assert p.chromium.tried == [{"channel": "chrome"}]
+
+
+def test_dia_is_only_used_hidden(monkeypatch):
+    monkeypatch.setattr(capture, "_default_browser", lambda: None)
+    monkeypatch.setattr(capture, "_other_browsers", lambda: ["/Apps/Dia"])
+    p = _fake_playwright({"executable_path": "/Apps/Dia"})
+
+    assert capture._launch(p, headed=False, scratch="/tmp/scratch") == "browser"
+    with pytest.raises(NoodleError):
+        capture._launch(p, headed=True, scratch="/tmp/scratch")
+
+
+def test_ardia_gets_a_data_folder_of_its_own():
+    options = capture._launch_options("/Apps/Ardia", "/tmp/scratch")
+
+    assert options["env"]["ARDIA_DATA_DIR"] == "/tmp/scratch"
+    assert options["user_data_dir"] == "/tmp/scratch/Chromium"
+    assert options["args"] == ["--no-onboarding"]
+
+
+@pytest.mark.parametrize(
+    ("app", "expected"),
+    [
+        ("/Applications/Ardia.app", "/Applications/Ardia.app/Contents/MacOS/Ardia"),
+        ("/Applications/Google Chrome.app", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+        ("/Applications/Safari.app", None),
+        ("/Applications/Dia.app", None),
+        ("", None),
+    ],
+)
+def test_default_browser_counts_only_if_noodle_can_show_it(monkeypatch, app, expected):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(
+        capture.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=f"{app}\n")
+    )
+
+    assert capture._default_browser() == expected
