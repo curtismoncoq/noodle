@@ -36,7 +36,7 @@ jobs:
         run: uvx twine check --strict dist/*
       - name: Smoke-test the wheel
         run: uv tool run --isolated --from dist/*.whl noodle --version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
