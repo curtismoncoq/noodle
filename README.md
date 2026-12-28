@@ -2,7 +2,7 @@
 
 # Noodle—grab the fonts a website loads
 
-<p><a href="https://github.com/curtismoncoq/noodle/blob/main/docs/images/noodle.svg"><img title="Noodle logo" src="https://github.com/curtismoncoq/noodle/raw/main/docs/images/noodle.svg" width="320" height="320" alt="A bowl of noodles"></a></p>
+<p><a href="https://github.com/curtismoncoq/noodle/blob/main/docs/images/noodle.png"><img title="Noodle logo" src="https://github.com/curtismoncoq/noodle/raw/main/docs/images/noodle.png" width="320" height="320" alt="A bowl of noodles"></a></p>
 
 [![PyPI](https://img.shields.io/pypi/v/noodle-fonts?color=e05d44)](https://pypi.org/project/noodle-fonts/)
 [![CI](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/curtismoncoq/noodle/actions/workflows/ci.yml)<br>
